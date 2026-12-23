@@ -15,7 +15,19 @@ exports.contact = async (req, res, next) => {
             return errorResponse(res, "All fields are required", 400);
         }
 
-        const newContact = await Contact.create({ username, email, subject, enquiryType: enquiryType || "GENERAL", message });
+        const allowedEnquiryTypes = ["GENERAL", "SUPPORT", "FEEDBACK", "OTHER"];
+        const normalizedType = String(enquiryType || "GENERAL").toUpperCase();
+        const safeEnquiryType = allowedEnquiryTypes.includes(normalizedType)
+            ? normalizedType
+            : "OTHER";
+
+        await Contact.create({
+            username: username.trim(),
+            email: email.trim().toLowerCase(),
+            subject: subject.trim(),
+            enquiryType: safeEnquiryType,
+            message: message.trim()
+        });
 
         // Send email notification
 
@@ -87,6 +99,7 @@ exports.updateUserProfile = async (req, res, next) => {
 
         // Handle image upload
         if (req.file) {
+            const previousPublicId = user.profileImage?.publicId;
             const uploadRes = await cloudinaryUpload(req.file.buffer, cloudinaryFolderNames.profile, "image");
 
             if (uploadRes?.secure_url && uploadRes?.public_id) {
@@ -95,26 +108,30 @@ exports.updateUserProfile = async (req, res, next) => {
                     publicId: uploadRes.public_id,
                 };
 
-                if (oldImage) {
-                    await cloudinaryDelete(oldImage);
+                if (previousPublicId) {
+                    await cloudinaryDelete(previousPublicId, "image");
                 }
             } else {
                 return errorResponse(res, "Image upload failed", 500);
             }
         }
 
-        // Update profile fields
-        user.fullName = fullName || user.fullName;
-        user.username = username || user.username;
-        user.bio = bio || user.bio;
-        user.location = location || user.location;
-        user.dateOfBirth = dateOfBirth || user.dateOfBirth;
-        user.gender = gender || user.gender;
+        // Update profile fields safely
+        if (fullName !== undefined && fullName.trim()) user.fullName = fullName.trim();
+        if (username !== undefined && username.trim()) user.username = username.trim().toLowerCase();
+        if (bio !== undefined) user.bio = bio;
+        if (location !== undefined) user.location = location;
+        if (dateOfBirth !== undefined && dateOfBirth !== "") user.dateOfBirth = dateOfBirth;
+        if (gender !== undefined && gender !== "") user.gender = gender;
         await user.save();
 
         const safeUser = user.toObject();
         delete safeUser.password;
         delete safeUser.refreshToken;
+        delete safeUser.accessToken;
+        delete safeUser.verificationCode;
+        delete safeUser.verificationExpiry;
+        delete safeUser.webToken;
 
         return successResponse(res, "Profile updated", safeUser);
 

@@ -910,17 +910,20 @@ exports.submitRecipeRating = async (req, res, next) => {
     }
 
 
+    const numericRating = Number(rating);
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return errorResponse(res, "Rating must be a number between 1 and 5.", 400);
+    }
+
     const recipe = await Recipe.findOne({ _id: recipeId, isDeleted: false });
     if (!recipe) return errorResponse(res, "Recipe not found.", 404);
-
-    console.log(recipe);
 
     const existingRatingIndex = recipe?.ratings.findIndex(r => r.user.toString() === userId.toString());
 
     if (existingRatingIndex > -1) {
-      recipe.ratings[existingRatingIndex].value = Number(rating);
+      recipe.ratings[existingRatingIndex].value = numericRating;
     } else {
-      recipe.ratings.push({ user: userId, value: Number(rating) }); // 'rating' key removed, using 'value'
+      recipe.ratings.push({ user: userId, value: numericRating });
     }
     console.log(existingRatingIndex);
 

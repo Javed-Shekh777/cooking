@@ -94,7 +94,7 @@ exports.deleteRequest = async (req, res, next) => {
   try {
     const { id, itemType, reason } = req.body;
     if (!id || !itemType || !reason) {
-      return errorResponse(res, "All fields are required.", 402);
+      return errorResponse(res, "All fields are required.", 400);
     }
 
     let exist;
@@ -125,7 +125,7 @@ exports.deleteRequest = async (req, res, next) => {
 
     const createdRequest = await Request.findById(request._id);
     if (!createdRequest) {
-      return errorResponse(res, "Request not created.", 402);
+      return errorResponse(res, "Request not created.", 500);
     }
     await AuditLog.create({ action: "DELETE_REQUESTED", performedBy: req.user._id, targetId: id, targetType: itemType })
 
@@ -152,7 +152,7 @@ exports.getChefPerformance = async (req, res, next) => {
       isPublished: true,
       isDeleted: false
     })
-      .sort({ avgRating: -1, "likes.length": -1 })
+      .sort({ avgRating: -1, createdAt: -1 })
       .limit(5)
       .select("title avgRating likes views");
 
@@ -198,7 +198,7 @@ exports.getAllRequests = async (req, res, next) => {
         .sort({ createdAt: -1 })
     }
 
-    return successResponse(res, "Requests fetched", requests.length < 0 ? [] : requests);
+    return successResponse(res, "Requests fetched", Array.isArray(requests) ? requests : []);
 
   } catch (error) {
     next(error);

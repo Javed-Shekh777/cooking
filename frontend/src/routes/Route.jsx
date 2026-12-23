@@ -32,6 +32,7 @@ import RoleGuard from "../components/RoleGuard";
 import ChefRequests from "../pages/cooker/ChefRequests";
 import UserManagement from "../pages/admin/UserManagement";
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import NotFound from "../pages/NotFound";
 
 
 // const router = createBrowserRouter([
@@ -165,6 +166,7 @@ const router = createBrowserRouter([
           },
         ],
       },
+      { path: "*", element: <NotFound /> },
     ],
   },
 ]);

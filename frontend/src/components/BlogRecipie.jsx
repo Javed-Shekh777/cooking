@@ -10,8 +10,8 @@ export const BlogRecipie = () => {
                     <img src="/reciepies/image 26.jpg" alt="" className='rounded-2xl h-full w-full' />
                 </div>
                 <div className="rightGroup lg:w-auto w-full flex flex-col gap-y-2.5 ">
-                    <h3 className='text-2xl font-semibold'>Crochet Projects for Noodle Lovers</h3>
-                    <p className='text-[17px]'>Lorem ipsum dolor sit amet, consectetuipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqut enim </p>
+                    <h3 className='text-2xl font-semibold'>Simple Weeknight Noodles Guide</h3>
+                    <p className='text-[17px]'>Discover quick sauces, aromatic toppings, and cooking timing tips for effortless homemade noodle bowls.</p>
                     <div className="formWrapper flex  items-center flex-row     ">
                         <div className="flex    items-center gap-x-3 mr-5  ">
                             <img src="/profile/Ellipse2.jpg" alt="" className="image" />

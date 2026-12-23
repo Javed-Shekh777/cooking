@@ -49,7 +49,8 @@ exports.getComments = async (req, res, next) => {
 
 exports.addComment = async (req, res, next) => {
   try {
-    const { recipeId, text, } = req.body;
+    const recipeId = req.body.recipeId || req.params.id;
+    const { text } = req.body;
     let { parentId = null } = req.body;
     const userId = req.user._id;
 
@@ -170,6 +171,13 @@ exports.deleteComment = async (req, res, next) => {
     const comment = await RecipeComment.findById(commentId);
     if (!comment) {
       return errorResponse(res, "Comment not found", 404);
+    }
+
+    // 🔒 Authorization: only comment owner or admin can delete
+    const isOwner = comment.user?.toString() === userId.toString();
+    const isAdmin = ["ADMIN", "SUPERADMIN"].includes(req.user?.role);
+    if (!isOwner && !isAdmin) {
+      return errorResponse(res, "Not authorized to delete this comment", 403);
     }
 
     // mark this comment deleted

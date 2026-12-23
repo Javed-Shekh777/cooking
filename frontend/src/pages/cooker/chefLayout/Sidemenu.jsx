@@ -1,254 +1,152 @@
-import React, { useState } from 'react'
-import { MdHome, MdAddCircle, MdCategory } from 'react-icons/md';
-import { PiChefHatFill } from 'react-icons/pi'
-import { useDispatch, useSelector } from 'react-redux';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { FiLogOut } from "react-icons/fi"
-import { LuSettings } from 'react-icons/lu';
-import { FaCodePullRequest } from "react-icons/fa6";
+import React, { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
+import {
+  FiHome,
+  FiPlusCircle,
+  FiGrid,
+  FiBookOpen,
+  FiSettings,
+  FiInbox,
+  FiLogOut,
+  FiExternalLink,
+  FiX,
+} from "react-icons/fi";
+import { PiChefHatFill } from "react-icons/pi";
+import { logoutUser } from "../../../features/authSlice";
 
-// const Sidemenu = () => {
-//     const { pathname } = useLocation();
-
-//     const { user, error } = useSelector((state) => state.auth);
-//     const [loading, setLoading] = useState(false);
-//     const navigate = useNavigate();
-//     const dispatch = useDispatch();
-
-
-//     const logouthandler = async () => {
-//         if (loading) return;
-//         setLoading(true);
-
-//         try {
-//             await dispatch(logoutUser()).unwrap();
-//             toast.success("Logout successfully.");
-//             navigate("/");
-//         } catch (err) {
-//             toast.error(err?.message || "Logout failed.");
-//             navigate("/");
-//         } finally {
-//             setLoading(false);
-//         }
-//     };
-
-//     const navItems = [
-//         {
-//             id: 1,
-//             title: "Home",
-//             icon: MdHome,
-//             isActive: pathname === "/chef",
-//             url: "/chef"
-//         },
-//         {
-//             id: 2,
-//             title: "Add Recipe",
-//             icon: MdAddCircle,
-//             isActive: pathname === "/chef/recipe/add",
-//             url: "/chef/recipe/add",
-//         },
-//         {
-//             id: 3,
-//             title: "Category",
-//             icon: MdCategory,
-//             isActive: pathname === "/chef/all-category",
-//             url: "/chef/all-category"
-//         },
-//         {
-//             id: 4,
-//             title: "Recipes",
-//             icon: MdHome,
-//             isActive: pathname === "/chef/all-recipes",
-//             url: "/chef/all-recipes"
-//         },
-//         {
-//             id: 5,
-//             title: "Setting",
-//             icon: LuSettings,
-//             isActive: pathname === "/chef/setting",
-//             url: "/chef/setting"
-//         },
-//         {
-//             id: 6,
-//             title: "Requests",
-//             icon: FaCodePullRequest,
-//             isActive: pathname === "/requests",
-//             url: "/chef/requests"
-//         }
-//     ];
-
-
-//     return (
-//         <div className="leftPart  p-3 bg-gray-50 max-h-[100vh] h-[100vh] lg:w-64 fixed sm:block sm:w-52 hidden">
-//             <aside className="sideMenu   relative h-full">
-//                 <div className="logo my-3">
-//                     <a href="/" className='flex items-center border-b py-1.5 whitespace-nowrap border-b-gray-500 gap-x-2 text-2xl'>
-//                         <PiChefHatFill size={25} />
-//                         <p>DASHBOARD</p>
-//                     </a>
-//                 </div>
-//                 <div className="menu ">
-//                     <ul className="menus flex flex-col gap-y-2 overflow-y-auto h-[75vh]">
-//                         {
-//                             navItems.map((nav) => (
-//                                 <li key={nav.id} className={`menuItem hover:bg-gray-200/60 p-2 rounded transition-all duration-300 ${nav.isActive && "text-[#FF7967] bg-gray-300/80 border-r-8 border-r-[#FF7967]"} `}>
-//                                     <a href={nav.url} className='flex items-center gap-x-2'>
-//                                         <nav.icon size={25} />
-//                                         <p>{nav.title}</p>
-//                                     </a>
-//                                 </li>
-//                             ))
-//                         }
-//                     </ul>
-//                 </div>
-//                 <div className={`absolute bottom-3 w-full left-0 memuItem px-4 py-2 bg-gray-300 rounded-md mt-2 duration-300 transition-all cursor-pointer   hover:bg-black/70  text-white `}>
-//                     <button
-//                         onClick={logouthandler}
-//                         disabled={loading}
-//                         className="cursor-pointer flex items-center gap-x-2"
-//                     >
-//                         <FiLogOut size={22} />   {loading ? "Logging out..." : "Logout"}
-//                     </button>
-//                 </div>
-//             </aside>
-//         </div>
-//     )
-// }
-
-
-
-
-
+const navItems = [
+  { title: "Overview", icon: FiHome, url: "/chef", end: true },
+  { title: "Add Recipe", icon: FiPlusCircle, url: "/chef/recipe/add" },
+  { title: "My Recipes", icon: FiBookOpen, url: "/chef/all-recipes" },
+  { title: "Categories", icon: FiGrid, url: "/chef/all-category" },
+  { title: "Requests", icon: FiInbox, url: "/chef/requests" },
+  { title: "Settings", icon: FiSettings, url: "/chef/setting" },
+];
 
 const Sidemenu = ({ isOpen, setIsOpen }) => {
-    const { pathname } = useLocation();
+  const { user } = useSelector((state) => state.auth);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-    const { user, error } = useSelector((state) => state.auth);
-    const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
+  const logoutHandler = async () => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      await dispatch(logoutUser()).unwrap();
+      toast.success("Signed out successfully.");
+      navigate("/");
+    } catch (err) {
+      toast.error(err?.message || "Logout failed.");
+      navigate("/");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  return (
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 md:hidden"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
 
-    const logouthandler = async () => {
-        if (loading) return;
-        setLoading(true);
+      <aside
+        className={`fixed md:static top-0 left-0 h-screen w-68 shrink-0 bg-slate-900 text-slate-200 flex flex-col z-40 transition-transform duration-300 border-r border-slate-800 ${
+          isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        }`}
+      >
+        {/* Brand */}
+        <div className="flex items-center justify-between px-5 py-5 border-b border-slate-800">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#FF6B35] to-[#FF9F1C] text-white flex items-center justify-center shadow-lg shadow-[#FF6B35]/20">
+              <PiChefHatFill size={20} />
+            </span>
+            <div>
+              <p className="font-display text-lg font-bold text-white leading-tight">
+                Cookify<span className="text-[#FF6B35]">.</span>
+              </p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+                Chef Studio
+              </p>
+            </div>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+          >
+            <FiX size={20} />
+          </button>
+        </div>
 
-        try {
-            await dispatch(logoutUser()).unwrap();
-            toast.success("Logout successfully.");
-            navigate("/");
-        } catch (err) {
-            toast.error(err?.message || "Logout failed.");
-            navigate("/");
-        } finally {
-            setLoading(false);
-        }
-    };
+        {/* User badge */}
+        <div className="px-4 py-4 border-b border-slate-800/80">
+          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-800/60">
+            <img
+              src={user?.profileImage?.url || "/profile/user.jpg"}
+              alt={user?.username || "Chef"}
+              onError={(e) => {
+                e.currentTarget.src = "/profile/user.jpg";
+              }}
+              className="h-10 w-10 rounded-full object-cover ring-2 ring-[#FF6B35]/40"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-white truncate">
+                {user?.fullName || user?.username}
+              </p>
+              <p className="text-xs text-slate-400 truncate">@{user?.username}</p>
+            </div>
+          </div>
+        </div>
 
-    const navItems = [
-        {
-            id: 1,
-            title: "Home",
-            icon: MdHome,
-            isActive: pathname === "/chef",
-            url: "/chef"
-        },
-        {
-            id: 2,
-            title: "Add Recipe",
-            icon: MdAddCircle,
-            isActive: pathname === "/chef/recipe/add",
-            url: "/chef/recipe/add",
-        },
-        {
-            id: 3,
-            title: "Category",
-            icon: MdCategory,
-            isActive: pathname === "/chef/all-category",
-            url: "/chef/all-category"
-        },
-        {
-            id: 4,
-            title: "Recipes",
-            icon: MdHome,
-            isActive: pathname === "/chef/all-recipes",
-            url: "/chef/all-recipes"
-        },
-        {
-            id: 5,
-            title: "Setting",
-            icon: LuSettings,
-            isActive: pathname === "/chef/setting",
-            url: "/chef/setting"
-        },
-        {
-            id: 6,
-            title: "Requests",
-            icon: FaCodePullRequest,
-            isActive: pathname === "/requests",
-            url: "/chef/requests"
-        }
-    ];
-
-
-    return (
-        <>
-            {/* Overlay for mobile */}
-            {isOpen && (
-                <div
-                    className="fixed inset-0 bg-black bg-opacity-40 z-20 md:hidden"
-                    onClick={() => setIsOpen(false)}
-                ></div>
-            )}
-
-            <aside
-                className={`fixed md:static top-0 left-0 h-screen w-64 bg-white shadow-md transform transition-transform duration-300 z-30
-        ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+        {/* Links */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+          {navItems.map((nav) => (
+            <NavLink
+              key={nav.url}
+              to={nav.url}
+              end={nav.end}
+              onClick={() => setIsOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  isActive
+                    ? "bg-[#FF6B35] text-white shadow-md shadow-[#FF6B35]/25 font-semibold"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                }`
+              }
             >
-                <div className="logo my-3 p-4 border-b">
-                    <a href="/" className='flex items-center border-b py-1.5 whitespace-nowrap border-b-gray-500 gap-x-2 text-2xl'>
-                        <PiChefHatFill size={25} />
-                        <p>DASHBOARD</p>
-                    </a>
-                </div>
+              <nav.icon size={18} />
+              <span>{nav.title}</span>
+            </NavLink>
+          ))}
+        </nav>
 
-
-                <nav className="flex flex-col gap-2 p-4 overflow-y-auto h-[calc(100%-4rem)]">
-
-                    {
-                        navItems.map((nav) => (
-                            <NavLink
-                                key={nav.id}
-                                to={nav.url}
-                                onClick={() => setIsOpen(false)} // close sidebar on mobile
-                                className={({ isActive }) =>
-                                    `p-2  flex gap-x-2 rounded ${nav.isActive
-                                        ? "bg-blue-600 text-white"
-                                        : "hover:bg-gray-100 text-gray-700"
-                                    }`
-                                }
-                            >
-                                <nav.icon size={25} />
-                                <p>{nav.title}</p>
-                            </NavLink>
-                        ))
-                    }
-                </nav>
-
-                <div className={`fixed bottom-3 w-full left-0 memuItem px-4 py-2 bg-gray-300 rounded-md mt-2 duration-300 transition-all cursor-pointer   hover:bg-black/70  text-white `}>
-                    <button
-                        onClick={logouthandler}
-                        disabled={loading}
-                        className="cursor-pointer flex items-center gap-x-2"
-                    >
-                        <FiLogOut size={22} />   {loading ? "Logging out..." : "Logout"}
-                    </button>
-                </div>
-
-            </aside>
-        </>
-    );
-}
+        {/* Bottom Actions */}
+        <div className="p-3 border-t border-slate-800 space-y-1.5">
+          <Link
+            to="/"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+          >
+            <FiExternalLink size={17} /> View Live Site
+          </Link>
+          <button
+            type="button"
+            onClick={logoutHandler}
+            disabled={loading}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
+          >
+            <FiLogOut size={17} />
+            {loading ? "Signing out..." : "Sign Out"}
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+};
 
 export default Sidemenu;
-

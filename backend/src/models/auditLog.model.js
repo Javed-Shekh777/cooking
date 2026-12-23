@@ -30,7 +30,6 @@ const auditLogSchema = new mongoose.Schema({
             "RECIPE_RATED",
             "RECIPE_COMMENTED",
             "RECIPE_COMMENT_DELETED",
-            "DELETE_REJECTED",          // user ne delete request wapas li
             "DELETE_REVIEWED",           // admin ne review ki
             "USER_REGISTERED",
             "USER_LOGIN",

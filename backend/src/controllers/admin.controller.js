@@ -44,8 +44,8 @@ exports.allotDisAllotChef = async (req, res, next) => {
         // update role + approval
         user.isChefApproved = approve;
         user.role = approve ? "CHEF" : "USER";
-        user.chefApprovedAt = approve && new Date();
-        await user.save();
+        user.chefApprovedAt = approve ? new Date() : null;
+        await user.save({ session });
 
 
         let request;

@@ -10,9 +10,11 @@ const {
 
 const router = express.Router();
 
+// Public route — guests can also submit the contact form
+router.route("/contact").post(contact);
+
 router.use(authenticated);
 
-router.route("/contact").post(contact);
 router.route("/user-profile").get(getUserProfile);
 router.route("/update-profile").post(upload.single("profileImage"),updateUserProfile);
 

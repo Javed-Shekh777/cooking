@@ -1,418 +1,386 @@
-import React, { useState } from 'react';
-import { FaFacebook, FaTwitter } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
-import { useDispatch, useSelector } from 'react-redux';
-import { localregisterUser } from '../features/authSlice';
-import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
+import { FiArrowLeft, FiEye, FiEyeOff, FiPlus, FiX } from "react-icons/fi";
+import { PiChefHatFill } from "react-icons/pi";
+import { localregisterUser } from "../features/authSlice";
 
-
+const SPECIALIZATIONS = ["Indian", "Chinese", "Italian", "Mexican", "Japanese", "French"];
+const CERTIFICATIONS = [
+  "Diploma in Culinary Arts",
+  "Food Safety & Hygiene",
+  "Professional Chef Training",
+  "Catering",
+  "Baking & Pastry",
+];
 
 const SignUp = () => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { loading } = useSelector((state) => state.auth);
 
-    const [formData, setFormData] = useState({ username: "", email: "", password: "", conPassword: "", role: "", fullName: "" });
-    const [formError, setFormError] = useState({ field: "", value: "" });
-    const [experienceYears, setExperienceYears] = useState(null);
-    const [specialization, setSpecialization] = useState([]);
-    const [certifications, setCertifications] = useState([]);
-    const [specInput, setSpecInput] = useState("");
-    const [certInput, setCertInput] = useState("");
-    const dispatch = useDispatch();
-    const { loading, error } = useSelector((state) => state.auth);
+  const [formData, setFormData] = useState({
+    username: "",
+    email: "",
+    password: "",
+    conPassword: "",
+    role: "USER",
+    fullName: "",
+  });
+  const [formError, setFormError] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [experienceYears, setExperienceYears] = useState("");
+  const [specialization, setSpecialization] = useState([]);
+  const [certifications, setCertifications] = useState([]);
+  const [specInput, setSpecInput] = useState("");
+  const [certInput, setCertInput] = useState("");
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (formError[name]) {
+      setFormError((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
 
-    console.log(experienceYears, certifications, specialization);
+  const addSpec = () => {
+    const val = specInput.trim();
+    if (val && !specialization.includes(val)) {
+      setSpecialization((prev) => [...prev, val]);
+      setSpecInput("");
+      setFormError((prev) => ({ ...prev, specialization: "" }));
+    }
+  };
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
+  const addCert = () => {
+    const val = certInput.trim();
+    if (val && !certifications.includes(val)) {
+      setCertifications((prev) => [...prev, val]);
+      setCertInput("");
+      setFormError((prev) => ({ ...prev, certifications: "" }));
+    }
+  };
+
+  const submitHandler = async (e) => {
+    e.preventDefault();
+    const errs = {};
+    if (!formData.fullName.trim()) errs.fullName = "Full name is required.";
+    if (!formData.username.trim()) errs.username = "Username is required.";
+    if (!formData.email.trim()) errs.email = "Email is required.";
+    if (!formData.password) errs.password = "Password is required.";
+    if (formData.password !== formData.conPassword) {
+      errs.conPassword = "Passwords do not match.";
+    }
+    if (formData.role === "CHEF") {
+      if (experienceYears === "" || Number(experienceYears) < 0) {
+        errs.experienceYears = "Enter valid years of experience.";
+      }
+      if (specialization.length === 0) {
+        errs.specialization = "Add at least one specialization.";
+      }
+      if (certifications.length === 0) {
+        errs.certifications = "Add at least one certification.";
+      }
     }
 
-    const submitHandler = async (e) => {
-        e.preventDefault();
-
-        if (!formData.username) {
-            setFormError({ field: "username", value: "Username is required." });
-            return;
-        }
-        if (!formData.fullName) {
-            setFormError({ field: "fullname", value: "Fullname is required." });
-            return;
-        }
-        if (!formData.email) {
-            setFormError({ field: "email", value: "Email is required." });
-            return;
-        }
-        if (!formData.password) {
-            setFormError({ field: "password", value: "Password is required." });
-            return;
-        }
-        if (!formData.conPassword) {
-            setFormError({ field: "conPassword", value: "Confirm Password is required." });
-            return;
-        }
-        if (formData.password !== formData.conPassword) {
-            setFormError({ field: "password", value: "Password does not match." });
-            return;
-        }
-
-        if (formData.role === "CHEF") {
-            if (experienceYears === undefined || experienceYears === null) {
-                setFormError({ field: "experienceYears", value: "Experience Years is required." });
-                return;
-            }
-
-            if (!Array.isArray(specialization) || specialization.length === 0) {
-                setFormError({ field: "specialization", value: "Specialization is required." });
-                return;
-            }
-            if (!Array.isArray(certifications) || certifications.length === 0) {
-                setFormError({ field: "certifications", value: "Certifications is required." });
-                return;
-            }
-        }
-
-
-        console.log(formData);
-        setFormError({ field: "", value: "" });
-
-        try {
-
-
-
-            const result = await dispatch(localregisterUser({ ...formData, experienceYears, specialization, certifications })).unwrap();
-            toast.success(result?.message || "User registered successfully!");
-            navigate(`/verify-mail?email=${formData.email}&username=${formData.username}`);
-        } catch (err) {
-            console.log("Errr catch:", err);
-            toast.error(err.message || "Registration failed");
-        }
-
+    if (Object.keys(errs).length > 0) {
+      setFormError(errs);
+      return;
     }
 
-    const addSpec = () => {
-        const val = specInput.trim();
-        if (val && !specialization.includes(val)) {
-            setSpecialization([...specialization, val]);
-            setSpecInput("");
-            setFormError({ field: "", value: "" });
+    try {
+      const result = await dispatch(
+        localregisterUser({
+          ...formData,
+          experienceYears: experienceYears === "" ? null : Number(experienceYears),
+          specialization,
+          certifications,
+        })
+      ).unwrap();
+      toast.success(result?.message || "Account created! Please verify your email.");
+      navigate(
+        `/verify-mail?email=${encodeURIComponent(formData.email)}&username=${encodeURIComponent(formData.username)}`
+      );
+    } catch (err) {
+      toast.error(err?.message || "Registration failed.");
+    }
+  };
 
-        }
-    };
-    const removeSpec = (val) => {
-        setSpecialization(specialization.filter((s) => s !== val));
-        setFormError({ field: "", value: "" });
+  return (
+    <section className="min-h-screen w-full flex items-center justify-center bg-[#FFFBF7] dark:bg-slate-950 p-4 py-10">
+      <div className="w-full max-w-5xl grid lg:grid-cols-12 rounded-[2rem] overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl">
+        {/* Form Side */}
+        <div className="lg:col-span-7 p-7 sm:p-10">
+          <div className="flex items-center justify-between mb-6">
+            <Link to="/" className="inline-flex items-center gap-2">
+              <span className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#FF6B35] to-[#FF9F1C] text-white flex items-center justify-center shadow-md shadow-[#FF6B35]/20">
+                <PiChefHatFill size={20} />
+              </span>
+              <span className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                Cookify<span className="text-[#FF6B35]">.</span>
+              </span>
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-[#FF6B35] transition-colors"
+            >
+              <FiArrowLeft /> Home
+            </Link>
+          </div>
 
-    };
-    const addCert = () => {
-        const val = certInput.trim();
-        if (val && !certifications.includes(val)) {
-            setCertifications([...certifications, val]);
-            setCertInput("");
-            setFormError({ field: "", value: "" });
+          <div className="space-y-1 mb-6">
+            <h1 className="font-display text-3xl font-bold text-slate-900 dark:text-white">
+              Create your account
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Join Cookify as a food enthusiast or verified culinary creator.
+            </p>
+          </div>
 
-        }
-    };
-    const removeCert = (val) => {
-        setCertifications(certifications.filter((c) => c !== val));
-        setFormError({ field: "", value: "" });
-
-    };
-
-
-    const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-
-    console.log(GOOGLE_CLIENT_ID);
-
-
-
-
-    // const initializeGoogleSignIn = () => {
-    //     window.google.accounts.id.initialize({
-    //         client_id: GOOGLE_CLIENT_ID,
-    //         callback: handleGoogleResponse,
-    //     });
-    // }
-
-    // const handleGoogleResponse = async (response) => {
-    //     console.log(response);
-    //     const res = await fetch("http://localhost:5000/api/auth/google", {
-    //         method: "POST",
-    //         headers: { "Content-Type": "application/json" },
-    //         body: JSON.stringify({ token: response.credential })
-    //     });
-
-    //     const data = await res.json();
-    //     console.log(data);
-
-    //     if (data.success) {
-    //         localStorage.setItem("token", data.token);
-    //         alert("Login Success ✅");
-    //     }
-    // };
-
-    // useEffect(() => {
-    //     initializeGoogleSignIn();
-    // }, []);
-
-    // const googleLogin = () => {
-    //     // Only call prompt here → NO initialize again
-    //     window.google.accounts.id.prompt();
-
-    // };
-
-
-
-
-
-    return (
-        <section className=" py-6 flex items-center justify-center bg-gray-100">
-            {/* Main Card */}
-            <div className="xl:flex   rounded-2xl shadow-2xl mx-2 my-1 overflow-hidden xl:w-[800px] w-[400px]  bg-white">
-
-                {/* Left Side - Form */}
-                <div className="xl:w-1/2 w-full flex sm:p-6 p-5  ">
-                    <div className="w-full max-w-sm flex flex-col justify-between h-full">
-                        {/* Title */}
-                        <h1 className="text-xl font-bold mb-3">Cooking Web</h1>
-
-                        {/* Center Content */}
-                        <div className="flex flex-col items-center flex-grow mt-4">
-                            <h2 className="text-2xl font-semibold ">Sign Up to Cooking</h2>
-
-                            {/* Social Icons */}
-                            <div className="flex gap-4 my-4">
-                                <div
-                                    // onClick={googleLogin} 
-                                    className="w-12 h-12 flex items-center cursor-pointer justify-center rounded-full bg-[#E7F9FD]/40 text-red-500 text-xl hover:shadow-md transition-all duration-300">
-                                    <FcGoogle size={25} />
-                                </div>
-                                <div className="w-12 h-12 flex items-center cursor-pointer  justify-center rounded-full bg-[#E7F9FD]/40 text-blue-600 text-xl hover:shadow-md transition-all duration-300">
-                                    <FaFacebook size={22} />
-                                </div>
-                                <div className="w-12 h-12 flex items-center cursor-pointer  justify-center rounded-full bg-[#E7F9FD]/40 text-sky-500 text-xl hover:shadow-md transition-all duration-300">
-                                    <FaTwitter size={22} />
-                                </div>
-                            </div>
-
-                            {/* Divider */}
-                            <div className="flex items-center w-full my-4">
-                                <hr className="flex-grow border-gray-300" />
-                                <span className="px-2 text-gray-500 text-sm">or do via email</span>
-                                <hr className="flex-grow border-gray-300" />
-                            </div>
-
-                            {/* Form */}
-                            <form onSubmit={submitHandler} method='post' className="flex flex-col gap-3 w-full">
-                                <input
-                                    type="text"
-                                    placeholder="Your full name"
-                                    value={formData.fullName}
-                                    onChange={handleChange}
-                                    name='fullName'
-                                    className="px-5 py-3 rounded-4xl   bg-[#E7F9FD]/40 focus:outline-none  focus:shadow"
-                                />
-                                {formError.field === "fullname" && <span className='text-sm text-red-500'>{formError.value}</span>}
-                                <input
-                                    type="text"
-                                    placeholder="Your username"
-                                    value={formData.username}
-                                    onChange={handleChange}
-                                    name='username'
-                                    className="px-5 py-3 rounded-4xl   bg-[#E7F9FD]/40 focus:outline-none  focus:shadow"
-                                />
-                                {formError.field === "username" && <span className='text-sm text-red-500'>{formError.value}</span>}
-                                <input
-                                    type="email"
-                                    placeholder="Your email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    name='email'
-                                    className="px-5 py-3 rounded-4xl   bg-[#E7F9FD]/40 focus:outline-none  focus:shadow"
-                                />
-                                {formError.field === "email" && <span className='text-sm text-red-500'>{formError.value}</span>}
-                                <input
-                                    type="password"
-                                    placeholder="Your password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    name='password'
-                                    autoComplete={"off"}
-
-                                    className="px-5 py-3 rounded-4xl   bg-[#E7F9FD]/40 focus:outline-none  focus:shadow"
-                                />
-                                {formError.field === "password" && <span className='text-sm text-red-500'>{formError.value}</span>}
-                                <input
-                                    type="password"
-                                    placeholder="Confirm password"
-                                    value={formData.conPassword}
-                                    onChange={handleChange}
-                                    name='conPassword'
-                                    autoComplete={"off"}
-
-                                    className="px-5 py-3 rounded-4xl   bg-[#E7F9FD]/40 focus:outline-none  focus:shadow"
-                                />
-                                {formError.field === "conPassword" && <span className='text-sm text-red-500'>{formError.value}</span>}
-
-                                {/* Role Selection */}
-                                <div className="flex items-center justify-around mt-2">
-                                    <label className="flex items-center gap-2">
-                                        <input type="radio" name="role" value="CHEF" className='h-5 w-5' checked={formData.role === "CHEF"}
-                                            onChange={handleChange} />
-                                        Chef
-                                    </label>
-                                    <label className="flex items-center gap-2">
-                                        <input type="radio" name="role" value="USER" className='h-5 w-5' checked={formData.role === "USER"} onChange={handleChange} />
-                                        User
-                                    </label>
-                                </div>
-
-                                {/* If role is chef then show  */}
-                                {formData.role === "CHEF" && <>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700">Experience (years)</label>
-                                        <input type="number" min={0} max={60} value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)}
-                                            className="mt-1 w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500"
-                                            placeholder="e.g., 5"
-                                        />
-                                        <p className="text-xs text-gray-500 mt-1">Enter whole years of experience (0–60).</p>
-                                        {formError.field === "experienceYears" && <span className='text-sm text-red-500'>{formError.value}</span>}
-
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700">Specializations</label>
-                                        <div className="mt-1 flex gap-2">
-                                            <select
-                                                value={specInput}
-                                                onChange={(e) => setSpecInput(e.target.value)}
-                                                className="flex-1 border rounded px-3 py-2 focus:ring-2 focus:ring-purple-500"
-                                            >
-                                                <option value="">Select specialization</option>
-                                                <option value="Indian">Indian</option>
-                                                <option value="Chinese">Chinese</option>
-                                                <option value="Italian">Italian</option>
-                                                <option value="Mexican">Mexican</option>
-                                                <option value="Japanese">Japanese</option>
-                                                <option value="French">French</option>
-                                            </select>
-                                            <button
-                                                type="button"
-                                                onClick={addSpec}
-                                                className="bg-purple-600 text-white px-4 py-2 rounded"
-                                            >
-                                                Add
-                                            </button>
-                                        </div>
-                                        {formError.field === "specialization" && (
-                                            <span className="text-sm text-red-500">{formError.value}</span>
-                                        )}
-
-                                        <div className="mt-3 flex flex-wrap gap-2">
-                                            {specialization.map((spec) => (
-                                                <span
-                                                    key={spec}
-                                                    className="inline-flex items-center bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm"
-                                                >
-                                                    {spec}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeSpec(spec)}
-                                                        className="ml-2 text-purple-700 hover:text-purple-900"
-                                                        aria-label={`Remove ${spec}`}
-                                                    >
-                                                        ×
-                                                    </button>
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700">Certifications</label>
-                                        <div className="mt-1 flex gap-2">
-                                            <select
-                                                value={certInput}
-                                                onChange={(e) => setCertInput(e.target.value)}
-                                                className="flex-1 border rounded px-3 py-2 focus:ring-2 focus:ring-green-500"
-                                            >
-                                                <option value="">Select certification</option>
-                                                <option value="Diploma in Culinary Arts">Diploma in Culinary Arts</option>
-                                                <option value="Food Safety & Hygiene">Food Safety & Hygiene</option>
-                                                <option value="Professional Chef Training">Professional Chef Training</option>
-                                                <option value="House Keeping">House Keeping</option>
-                                                <option value="Catering">Catering</option>
-                                                <option value="Chefing">Chefing</option>
-                                            </select>
-                                            <button
-                                                type="button"
-                                                onClick={addCert}
-                                                className="bg-green-600 text-white px-4 py-2 rounded"
-                                            >
-                                                Add
-                                            </button>
-                                        </div>
-                                        {formError.field === "certifications" && (
-                                            <span className="text-sm text-red-500">{formError.value}</span>
-                                        )}
-
-                                        <ul className="mt-3 space-y-2">
-                                            {certifications.map((cert) => (
-                                                <li
-                                                    key={cert}
-                                                    className="flex items-center justify-between bg-green-50 px-3 py-2 rounded"
-                                                >
-                                                    <span className="text-sm text-green-800">{cert}</span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeCert(cert)}
-                                                        className="text-green-700 hover:text-green-900"
-                                                        aria-label={`Remove ${cert}`}
-                                                    >
-                                                        Remove
-                                                    </button>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-
-                                </>
-
-                                }
-
-
-                                {/* Submit Button */}
-                                <button
-                                    type='submit'
-                                    className="mt-4 cursor-pointer bg-[#FF7967]/80 text-white py-3 rounded-xl hover:bg-[#FF7967] transition"
-                                >
-                                    {loading ? "Registering..." : "Sign Up"}
-                                </button>
-                            </form>
-                        </div>
-
-                        {/* Bottom */}
-                        <p className="mt-6">
-                            Have an account?{" "}
-                            <a href="/sign-in" className="text-[#FF7967] font-semibold underline">
-                                Sign in
-                            </a>
-                        </p>
-                    </div>
-                </div>
-
-                {/* Right Side - Image */}
-                <div className="w-1/2 xl:block hidden">
-                    <img
-                        src="/reciepies/image 26 (1).jpg"
-                        alt="Cooking"
-                        className="h-full w-full object-cover"
-                    />
-                </div>
+          <form onSubmit={submitHandler} className="space-y-4">
+            {/* Role Picker */}
+            <div className="grid grid-cols-2 gap-3 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+              {["USER", "CHEF"].map((roleOption) => (
+                <button
+                  key={roleOption}
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, role: roleOption }))}
+                  className={`py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                    formData.role === roleOption
+                      ? "bg-white dark:bg-slate-900 text-[#FF6B35] shadow-sm"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  {roleOption === "USER" ? "🍽️ Food Lover" : "👨‍🍳 Chef Creator"}
+                </button>
+              ))}
             </div>
-        </section>
-    )
-}
 
-export default SignUp
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <input
+                  type="text"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  placeholder="Full name"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                />
+                {formError.fullName && <p className="text-xs text-rose-500">{formError.fullName}</p>}
+              </div>
+              <div className="space-y-1">
+                <input
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleChange}
+                  placeholder="Username"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                />
+                {formError.username && <p className="text-xs text-rose-500">{formError.username}</p>}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Email address"
+                className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+              />
+              {formError.email && <p className="text-xs text-rose-500">{formError.email}</p>}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1 relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="Password"
+                  autoComplete="new-password"
+                  className="w-full px-4 pr-10 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((p) => !p)}
+                  className="absolute right-3 top-3.5 text-slate-400 cursor-pointer"
+                >
+                  {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+                </button>
+                {formError.password && <p className="text-xs text-rose-500">{formError.password}</p>}
+              </div>
+              <div className="space-y-1">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="conPassword"
+                  value={formData.conPassword}
+                  onChange={handleChange}
+                  placeholder="Confirm password"
+                  autoComplete="new-password"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                />
+                {formError.conPassword && <p className="text-xs text-rose-500">{formError.conPassword}</p>}
+              </div>
+            </div>
+
+            {/* Extra Chef Fields */}
+            {formData.role === "CHEF" && (
+              <div className="rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B35]">
+                  Chef Verification Details
+                </p>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Years of Experience (0–60)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={experienceYears}
+                    onChange={(e) => setExperienceYears(e.target.value)}
+                    placeholder="e.g., 5"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                  />
+                  {formError.experienceYears && (
+                    <p className="text-xs text-rose-500">{formError.experienceYears}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Cuisine Specializations
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={specInput}
+                      onChange={(e) => setSpecInput(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                    >
+                      <option value="">Select cuisine...</option>
+                      {SPECIALIZATIONS.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={addSpec}
+                      className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <FiPlus /> Add
+                    </button>
+                  </div>
+                  {formError.specialization && (
+                    <p className="text-xs text-rose-500">{formError.specialization}</p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {specialization.map((s) => (
+                      <span
+                        key={s}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 dark:bg-orange-950/60 text-[#FF6B35] text-xs font-semibold"
+                      >
+                        {s}
+                        <button
+                          type="button"
+                          onClick={() => setSpecialization((prev) => prev.filter((x) => x !== s))}
+                          className="cursor-pointer"
+                        >
+                          <FiX size={13} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Certifications
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={certInput}
+                      onChange={(e) => setCertInput(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm"
+                    >
+                      <option value="">Select certification...</option>
+                      {CERTIFICATIONS.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={addCert}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <FiPlus /> Add
+                    </button>
+                  </div>
+                  {formError.certifications && (
+                    <p className="text-xs text-rose-500">{formError.certifications}</p>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {certifications.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold"
+                      >
+                        {c}
+                        <button
+                          type="button"
+                          onClick={() => setCertifications((prev) => prev.filter((x) => x !== c))}
+                          className="cursor-pointer"
+                        >
+                          <FiX size={13} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-2xl bg-[#FF6B35] hover:bg-[#E85A27] disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-[#FF6B35]/25 transition-all cursor-pointer"
+            >
+              {loading ? "Creating account..." : "Create Account"}
+            </button>
+          </form>
+
+          <p className="mt-6 text-sm text-center text-slate-500 dark:text-slate-400">
+            Already have an account?{" "}
+            <Link to="/sign-in" className="text-[#FF6B35] font-bold hover:underline">
+              Sign In
+            </Link>
+          </p>
+        </div>
+
+        {/* Visual Side */}
+        <div className="lg:col-span-5 relative hidden lg:block">
+          <img
+            src="/reciepies/resp4.jpg"
+            alt="Fresh healthy salad"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-8 text-white">
+            <h2 className="font-display text-3xl font-bold leading-snug">
+              Share your signature recipes with the world.
+            </h2>
+            <p className="text-sm text-slate-200 mt-2">
+              Email OTP verification keeps every creator account secure and authentic.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default SignUp;

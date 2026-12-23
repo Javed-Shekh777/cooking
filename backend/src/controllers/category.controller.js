@@ -21,23 +21,25 @@ exports.addCategory = async (req, res, next) => {
     const { name, description, icon } = req.body;
 
     if (!name || !description || !icon) {
-      return errorResponse(res, "All fields are required.", 401);
+      await session.abortTransaction();
+      session.endSession();
+      return errorResponse(res, "All fields are required.", 400);
     }
 
-    let cloud = null;
+    const escapedName = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     // 🔍 Check duplicate (case-insensitive)
     const existing = await RecipeCategory.findOne({
-      name: { $regex: `^${name}$`, $options: "i" }
-    });
-
+      name: { $regex: `^${escapedName}$`, $options: "i" }
+    }).session(session);
 
     if (existing) {
+      await session.abortTransaction();
+      session.endSession();
       return errorResponse(res, "Category already exists", 400);
     }
 
     let imageData = null;
-
 
     if (req.file) {
       const cloud = await cloudinaryUpload(
@@ -49,7 +51,6 @@ exports.addCategory = async (req, res, next) => {
       imageData = {
         url: cloud.secure_url,
         public_id: cloud.public_id,
-        resource_type: cloud.resource_type
       };
     }
 
@@ -57,7 +58,7 @@ exports.addCategory = async (req, res, next) => {
       name: name.trim(),
       description,
       icon,
-      image: imageData
+      categoryImage: imageData
     }], { session });
 
 
@@ -98,12 +99,15 @@ exports.updateCategory = async (req, res, next) => {
 
     // 🔍 Duplicate name check (case-insensitive)
     if (name) {
+      const escapedName = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const duplicate = await RecipeCategory.findOne({
         _id: { $ne: id },
-        name: { $regex: `^${name}$`, $options: "i" }
-      });
+        name: { $regex: `^${escapedName}$`, $options: "i" }
+      }).session(session);
 
       if (duplicate) {
+        await session.abortTransaction();
+        session.endSession();
         return errorResponse(res, "Category name already exists", 400);
       }
     }
@@ -117,25 +121,24 @@ exports.updateCategory = async (req, res, next) => {
       );
 
       // delete old image only if exists
-      if (category.image?.public_id) {
-        await cloudinaryDelete(category.image.public_id, "image");
+      if (category.categoryImage?.public_id) {
+        await cloudinaryDelete(category.categoryImage.public_id, "image");
       }
 
-      category.image = {
+      category.categoryImage = {
         url: cloud.secure_url,
         public_id: cloud.public_id,
-        resource_type: cloud.resource_type
       };
     }
 
     // ❌ IMAGE REMOVE (only if public_id matches)
     if (
       oldPublicId &&
-      category.image?.public_id &&
-      oldPublicId === category.image.public_id
+      category.categoryImage?.public_id &&
+      oldPublicId === category.categoryImage.public_id
     ) {
-      await cloudinaryDelete(category.image.public_id, "image");
-      category.image = null;
+      await cloudinaryDelete(category.categoryImage.public_id, "image");
+      category.categoryImage = null;
     }
 
     // ✏️ Text updates
@@ -254,7 +257,7 @@ exports.deleteCategory = async (req, res, next) => {
         isDeleted: true,
         isPublished: false
       }
-    });
+    }, { session });
 
 
     // Optional: request update (agar chef ne request bheja ho)
@@ -270,8 +273,8 @@ exports.deleteCategory = async (req, res, next) => {
     await session.commitTransaction();
     session.endSession();
     return successResponse(res, "Category soft deleted",{
-      reqId:request?._id,
-      status:request.status
+      reqId: request?._id || null,
+      status: request?.status || "APPROVED"
     });
 
   } catch (error) {
@@ -363,14 +366,14 @@ exports.permanentDeleteCategory = async (req, res, next) => {
 
 
     // 🔥 delete image from cloudinary
-    if (category.image?.public_id) {
-      await cloudinaryDelete(category.image.public_id, "image");
+    if (category.categoryImage?.public_id) {
+      await cloudinaryDelete(category.categoryImage.public_id, "image");
     }
 
     await RecipeCategory.findByIdAndDelete(id).session(session);
 
     await AuditLog.create([{
-      action: "CATEGORY_PERMANENT_DELETED",
+      action: "CATEGORY_DELETED",
       performedBy: req.user._id,
       targetId: id,
       targetType: "CATEGORY"

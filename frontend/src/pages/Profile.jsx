@@ -1,36 +1,46 @@
-
-
-import React from 'react';
-import { useEffect } from 'react';
-import { FaHome } from 'react-icons/fa';
-import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
-import { userProfile, updateProfile, logoutUser, clearOtpState, mailChangeReq } from '../features/authSlice';
-import toast from 'react-hot-toast';
-import { FaCheckCircle } from 'react-icons/fa';
-import { useState } from 'react';
-import NewVerifyMail from '../components/NewVerifyMail';
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
+import { FaCheckCircle } from "react-icons/fa";
+import { FiArrowLeft, FiCamera, FiLogOut, FiSave } from "react-icons/fi";
+import {
+  userProfile,
+  updateProfile,
+  logoutUser,
+  clearOtpState,
+  mailChangeReq,
+} from "../features/authSlice";
+import NewVerifyMail from "../components/NewVerifyMail";
+import Spinner from "../components/Spinner";
 
 const Profile = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { otpSent, loading, error, profile, emailChangeSuccess } = useSelector((state) => state.auth);
+  const { loading, error, profile, emailChangeSuccess } = useSelector(
+    (state) => state.auth
+  );
   const [showOtp, setShowOtp] = useState(false);
 
-  const [formData, setFormData] = useState({ fullName: "", username: "", email: "", mobile: "", bio: "", dateOfBirth: "", location: "", role: "", gender: "" });
-  const [oldImage, setOldImage] = useState(null); // from profile
-  const [newImage, setNewImage] = useState(null); // selected by user
-
+  const [formData, setFormData] = useState({
+    fullName: "",
+    username: "",
+    email: "",
+    mobile: "",
+    bio: "",
+    dateOfBirth: "",
+    location: "",
+    role: "",
+    gender: "",
+  });
+  const [oldImage, setOldImage] = useState(null);
+  const [newImage, setNewImage] = useState(null);
   const [verifyActive, setVerifyActive] = useState(false);
 
-
-
-
-
   useEffect(() => {
-    document.title = "Profile - Cooking App";
+    document.title = "Profile — Cookify";
     dispatch(userProfile());
-  }, [emailChangeSuccess]);
+  }, [dispatch, emailChangeSuccess]);
 
   useEffect(() => {
     if (profile) {
@@ -44,401 +54,269 @@ const Profile = () => {
         location: profile?.location || "",
         mobile: profile?.mobile || "",
         gender: profile?.gender || "",
-
-
       });
-      setOldImage(profile.profileImage?.url || null); // assuming profileImage has a url
+      setOldImage(profile.profileImage?.url || null);
       setVerifyActive(false);
     }
   }, [profile]);
 
-
-
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    setFormData((prev) => {
-      const updated = { ...prev, [name]: value };
-
-      // Check if email changed from original profile
-      if (name === "email") {
-        setVerifyActive(value !== profile?.email);
-      }
-
-      return updated;
-    });
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === "email") {
+      setVerifyActive(value !== profile?.email);
+    }
   };
-
-
-
 
   const saveProfile = async () => {
     try {
       const form = new FormData();
-      form.append("fullName", formData.fullName);
-      form.append("username", formData.username);
-      form.append("email", formData.email);
-      form.append("role", formData.role);
-      form.append("location", formData.location);
-      form.append("bio", formData.bio);
-      form.append("mobile", formData.mobile);
-      form.append("dateOfBirth", formData.dateOfBirth);
-      form.append("gender", formData.gender);
-
-
-      form.append("oldImage", oldImage);
-
-      if (newImage) {
-        form.append("profileImage", newImage);
-      }
+      Object.entries(formData).forEach(([k, v]) => form.append(k, v));
+      form.append("oldImage", oldImage || "");
+      if (newImage) form.append("profileImage", newImage);
 
       await dispatch(updateProfile(form)).unwrap();
-      toast.success("Profile saved successfully!");
-    } catch (error) {
-      toast.error(error?.message || "Failed to save profile. Please try again.");
+      toast.success("Profile updated successfully!");
+    } catch (err) {
+      toast.error(err?.message || "Failed to save profile.");
     }
   };
 
-  const logouthandler = async () => {
-    if (loading) return;
-
+  const logoutHandler = async () => {
     try {
       await dispatch(logoutUser()).unwrap();
-      toast.success("Logout successfully.");
+      toast.success("Signed out successfully.");
       navigate("/");
     } catch (err) {
       toast.error(err?.message || "Logout failed.");
       navigate("/");
     }
   };
+
   const handleNewMail = async () => {
-    const yes = confirm("Are you sure to change mail");
-
-    if (!yes) return;
-
+    if (!window.confirm("Are you sure you want to change your email address?")) return;
     try {
-      const res = await dispatch(
-        mailChangeReq({ newEmail: formData.email })
-      ).unwrap();
-
+      const res = await dispatch(mailChangeReq({ newEmail: formData.email })).unwrap();
       toast.success(res.message);
-      setTimeout(() => { setShowOtp(true); }, 2000);
-
-
-    } catch (error) {
-      console.log(error);
-      // toast.error(JSON.stringify(error) || "Failed to change mail.");
+      setShowOtp(true);
+    } catch (err) {
+      toast.error(err?.message || "Failed to request email change.");
     }
   };
 
-
   return (
-    <section className="max-w-4xl mx-auto px-4 py-14">
-      <form className="space-y-6">
+    <main className="min-h-screen bg-[#FFFBF7] dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#FF6B35] transition-colors"
+            >
+              <FiArrowLeft /> Back to Home
+            </Link>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold">
+              Profile Settings
+            </h1>
+          </div>
 
-        <div className="flex items-center justify-between mb-8 border-b pb-4">
-          <h2 className="text-3xl font-bold text-gray-800">Profile</h2>
-          <button type='button' onClick={saveProfile} className="px-8 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition cursor-pointer">
-            Save
+          <button
+            type="button"
+            onClick={saveProfile}
+            disabled={loading}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#FF6B35] hover:bg-[#E85A27] disabled:opacity-60 text-white text-sm font-semibold shadow-md shadow-[#FF6B35]/20 transition-all cursor-pointer"
+          >
+            <FiSave size={16} /> Save Changes
           </button>
         </div>
 
-        {loading && <p>Loading profile...</p>}
-        {error && <p className="text-red-500">Error: {error}</p>}
+        {loading && !profile && <Spinner label="Loading profile..." />}
+        {error && (
+          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 text-sm">
+            {error}
+          </div>
+        )}
 
-        {profile && (<>
-          {/* Profile Image Section */}
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-6">
-              <img
-                src={
-                  newImage
-                    ? URL.createObjectURL(newImage)
-                    : oldImage || "/default-avatar.jpg"
-                }
-                alt="Profile"
-                className="w-24 h-24 rounded-full object-cover border"
-              />
-              <div className="flex sm:flex-row flex-col sm:gap-x-6 gap-y-2 items-start">
-                {/* Hidden File Input */}
+        {profile && (
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-8">
+            {/* Avatar Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div className="relative w-24 h-24 shrink-0">
+                <img
+                  src={
+                    newImage
+                      ? URL.createObjectURL(newImage)
+                      : oldImage || "/profile/user.jpg"
+                  }
+                  alt="Profile"
+                  onError={(e) => {
+                    e.currentTarget.src = "/profile/user.jpg";
+                  }}
+                  className="w-24 h-24 rounded-full object-cover ring-4 ring-[#FF6B35]/15"
+                />
+                <label
+                  htmlFor="profileImageInput"
+                  className="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-[#FF6B35] text-white flex items-center justify-center shadow cursor-pointer hover:bg-[#E85A27]"
+                  title="Change photo"
+                >
+                  <FiCamera size={14} />
+                </label>
                 <input
                   type="file"
                   accept="image/*"
                   id="profileImageInput"
                   className="hidden"
-                  onChange={(e) => { setNewImage(e.target.files[0]); }}
+                  onChange={(e) => setNewImage(e.target.files?.[0] || null)}
                 />
-
-                {/* Trigger File Picker */}
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("profileImageInput").click()}
-                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition cursor-pointer"
-                >
-                  Change Image
-                </button>
-
-                {/* Delete Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Handle image delete logic here
-                    console.log("Delete image clicked");
-                  }}
-                  className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition cursor-pointer"
-                >
-                  Delete Image
-                </button>
               </div>
 
-            </div>
-          </div>
-
-          {/* Input Fields */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            <div >
-              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-              <input
-                type="text"
-                value={formData.fullName}
-                onChange={handleChange}
-                name='fullName'
-                id='fullName'
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Your full name"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
-              <input
-                type="text"
-                value={formData.username}
-                onChange={handleChange}
-                name='username'
-                id='username'
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="your username"
-              />
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold">{profile.fullName || profile.username}</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  @{profile.username} · {profile.email}
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FF6B35]/10 text-[#FF6B35] text-[11px] font-bold uppercase tracking-wider">
+                    {profile.role}
+                  </span>
+                  {profile.isVerified && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                      <FaCheckCircle size={11} /> Verified
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
 
-          </div>
-
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Mobile
-              </label>
-              <input
-                type="text"
-                value={formData.mobile || ""}
-                onChange={handleChange}
-                name="mobile"
-                id="mobile"
-                disabled
-                className="w-full px-4 py-2 bg-gray-200 cursor-not-allowed border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-
-                placeholder="Your mobile number"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Date of Birth
-              </label>
-              <input
+            {/* Form Fields */}
+            <div className="grid sm:grid-cols-2 gap-5">
+              <Field label="Full Name" name="fullName" value={formData.fullName} onChange={handleChange} />
+              <Field label="Username" name="username" value={formData.username} onChange={handleChange} />
+              <Field label="Location" name="location" value={formData.location} onChange={handleChange} placeholder="City, Country" />
+              <Field
+                label="Date of Birth"
+                name="dateOfBirth"
                 type="date"
                 value={formData.dateOfBirth ? formData.dateOfBirth.slice(0, 10) : ""}
                 onChange={handleChange}
-                name="dateOfBirth"
-                id="dateOfBirth"
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                />
+                {verifyActive && (
+                  <button
+                    type="button"
+                    onClick={handleNewMail}
+                    className="mt-1.5 px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-semibold hover:bg-rose-600 cursor-pointer"
+                  >
+                    Verify New Email
+                  </button>
+                )}
+              </div>
+              <Field label="Role" name="role" value={profile.role?.toUpperCase() || ""} disabled />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Location
-            </label>
-            <input
-              type="text"
-              value={formData.location}
-              onChange={handleChange}
-              name="location"
-              id="location"
-              className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-
-          {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                City
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Bio
               </label>
-              <input
-                type="text"
-                value={formData.location?.city || ""}
+              <textarea
+                name="bio"
+                rows={3}
+                value={formData.bio}
                 onChange={handleChange}
-                name="city"
-                id="city"
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="City"
+                placeholder="Tell the community about your cooking style..."
+                className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Country
-              </label>
-              <input
-                type="text"
-                value={formData.location?.country || ""}
-                onChange={handleChange}
-                name="country"
-                id="country"
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Country"
-              />
-            </div>
-          </div> */}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Bio
-            </label>
-            <textarea
-              value={formData.bio || ""}
-              onChange={handleChange}
-              name="bio"
-              id="bio"
-              rows="3"
-              className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Write something about yourself"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            <div className="">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="you@example.com"
-              />
-
-              {/* Show verify button if email changed */}
-              {verifyActive && (
-                <button
-                  onClick={handleNewMail}
-                  type="button"
-                  className="py-1 px-3 bg-red-500 hover:bg-red-600 text-white rounded mt-2 cursor-pointer"
-                >
-                  Verify Email
-                </button>
-              )}
-
-              {/* Show verified badge if email is unchanged and verified */}
-              {!verifyActive && profile?.isVerified && (
-                <div className="flex items-center gap-2 text-green-600 mt-2">
-                  <FaCheckCircle />
-                  <span>Verified</span>
-                </div>
-              )}
-            </div>
-            <div className="">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-              <input
-                type="text"
-                id="role"
-                name="role"
-                disabled
-                value={profile?.role?.toUpperCase() || ""}
-                className="w-full px-4 py-2 bg-gray-200 cursor-not-allowed border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Your full name"
-              />
-            </div>
-          </div>
-
-          {/* Role-specific fields */}
-          {formData.role === "CHEF" && (
-            <div className="border-t pt-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                Chef Profile
-              </h3>
-
-              <div className="bg-gray-50 rounded-lg shadow p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-600">Experience</span>
-                  <span className="text-base font-semibold text-gray-900">
-                    {formData.chefProfile?.experienceYears || "N/A"} Years
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-600">Specialization</span>
-                  <span className="text-base font-semibold text-gray-900">
-                    {formData.chefProfile?.specialization?.join(", ") || "N/A"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-600">Certifications</span>
-                  <span className="text-base font-semibold text-gray-900">
-                    {formData.chefProfile?.certifications?.join(", ") || "N/A"}
-                  </span>
+            {/* Chef Info */}
+            {profile.role === "CHEF" && profile.chefProfile && (
+              <div className="rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#FF6B35]">
+                  Chef Profile Credentials
+                </h3>
+                <div className="grid sm:grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <p className="text-xs text-slate-400">Experience</p>
+                    <p className="font-bold">
+                      {profile.chefProfile.experienceYears || 0} Years
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400">Specializations</p>
+                    <p className="font-bold">
+                      {profile.chefProfile.specialization?.join(", ") || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400">Certifications</p>
+                    <p className="font-bold">
+                      {profile.chefProfile.certifications?.join(", ") || "N/A"}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-
-
-          {/* Password Section */}
-          <div className="flex justify-end mb-10">
-            <button className="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600 transition cursor-pointer">
-              Change Password
-            </button>
-          </div>
-
-          {/* Connected Account */}
-          <div className="mb-10">
-            <h2 className="text-xl font-semibold mb-4">Connected Account</h2>
-            <div className="flex items-center justify-between bg-gray-100 p-4 rounded">
-              <div>
-                <p className="font-medium">Facebook</p>
-                <p className="text-sm text-gray-600">@yourfbusername</p>
-              </div>
-              <button className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition cursor-pointer">
-                Disconnect
+            {/* Footer actions */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={logoutHandler}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+              >
+                <FiLogOut /> Sign Out
               </button>
+
+              <Link
+                to="/favourites"
+                className="text-sm font-semibold text-[#FF6B35] hover:underline"
+              >
+                View Saved Recipes →
+              </Link>
             </div>
           </div>
-        </>)
-        }
-        {/* Footer Actions */}
-        <div className="flex justify-between mt-10">
-          <button type='button' onClick={logouthandler} className="px-4 py-2 bg-gray-300 text-gray-800 rounded hover:bg-gray-400 transition cursor-pointer">
-            Sign Out
-          </button>
-          <button type='button' className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition cursor-pointer">
-            Delete Account
-          </button>
-        </div>
+        )}
+
         {showOtp && (
           <NewVerifyMail
-            onSuccess={() => { dispatch(clearOtpState()); }}
+            onSuccess={() => dispatch(clearOtpState())}
             onClose={() => setShowOtp(false)}
-
           />
         )}
-      </form>
-
-    </section >
+      </div>
+    </main>
   );
 };
+
+const Field = ({ label, name, value, onChange, type = "text", disabled = false, placeholder = "" }) => (
+  <div className="space-y-1.5">
+    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      {label}
+    </label>
+    <input
+      type={type}
+      name={name}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      placeholder={placeholder}
+      className={`w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35] ${
+        disabled
+          ? "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 cursor-not-allowed"
+          : "bg-[#FFFBF7] dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+      }`}
+    />
+  </div>
+);
 
 export default Profile;

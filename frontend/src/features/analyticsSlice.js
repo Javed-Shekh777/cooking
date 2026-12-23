@@ -35,7 +35,7 @@ export const getDashboard = createAsyncThunk("analytics/getDashboard", async (_,
         return { data: res.data.data, message: res.data.message };
 
     } catch (error) {
-        const backendMessage = error?.response?.data?.message || err.message || "Failed to load";
+        const backendMessage = error?.response?.data?.message || error?.message || "Failed to load";
         return rejectWithValue({ message: backendMessage, data: error?.response?.data });
     }
 });
@@ -44,13 +44,10 @@ export const getDashboard = createAsyncThunk("analytics/getDashboard", async (_,
 export const getChart = createAsyncThunk("analytics/getChart", async (_, { rejectWithValue }) => {
     try {
         const res = await api.get(recipeApis.chart);
-        console.log("response:",res.data);
         return { data: res.data.data, message: res.data.message };
 
     } catch (error) {
-        console.log("error:",error);
-
-        const backendMessage = error?.response?.data?.message || err.message || "Failed to load";
+        const backendMessage = error?.response?.data?.message || error?.message || "Failed to load";
         return rejectWithValue({ message: backendMessage, data: error?.response?.data });
     }
 });

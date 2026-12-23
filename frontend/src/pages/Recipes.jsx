@@ -1,185 +1,313 @@
-import React from 'react'
-import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux'
-import {  getRecipes, fetchRecommendations } from '../features/recipeSlice';
-import { getCategories} from '../features/categorySlice';
+import React, { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
+import { FiSearch, FiX, FiSliders } from "react-icons/fi";
 
-import RecipieCard from '../components/RecipieCard';
-import MailBox from '../components/MailBox';
-import { FaEdit } from 'react-icons/fa';
-import { FaShare, FaComment, FaEye, FaHeart, FaStopwatch } from "react-icons/fa6"
-import { PiForkKnifeBold } from "react-icons/pi";
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
-import Spinner from '../components/Spinner';
+import { getRecipes, fetchRecommendations } from "../features/recipeSlice";
+import { getCategories } from "../features/categorySlice";
+import RecipieCard from "../components/RecipieCard";
+import MailBox from "../components/MailBox";
+import { RecipeCardSkeleton } from "../components/Spinner";
 
-const tagColors = [
-    "bg-red-200 text-red-700",
-    "bg-green-200 text-green-700",
-    "bg-blue-200 text-blue-700",
-    "bg-yellow-200 text-yellow-700",
-    "bg-purple-200 text-purple-700",
-    "bg-pink-200 text-pink-700",
-    "bg-indigo-200 text-indigo-700",
-];
-
-const dummyRecipes = [
-    { id: 1, imgUrl: "/reciepies/resp1.jpg", isLiked: true, title: "Big Wagyu Burger", time: "30 Minutes" },
-    { id: 2, imgUrl: "/reciepies/resp2.jpg", isLiked: false, title: "Lime Salmon", time: "30 Minutes" },
-    { id: 3, imgUrl: "/reciepies/resp3.jpg", isLiked: false, title: "Strawberry Pancake", time: "30 Minutes" },
-    { id: 4, imgUrl: "/reciepies/resp4.jpg", isLiked: true, title: "Healthy Salad", time: "30 Minutes" },
-];
-
+const DIFFICULTIES = ["ALL", "EASY", "MEDIUM", "HARD"];
 
 const Recipes = () => {
-    const dispatch = useDispatch();
-    const { suggestTags: suggestions, error, recipes = [], loading, recommendRecipes = [] } = useSelector((state) => state.recipe);
-    const { categories = [] } = useSelector((state) => state.category);
+  const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
 
-    const [selectedCategory, setSelectedCategory] = useState("All");
+  const {
+    recipes = [],
+    loading,
+    recommendRecipes = [],
+  } = useSelector((state) => state.recipe);
+  const { categories = [] } = useSelector((state) => state.category);
+  const { user } = useSelector((state) => state.auth);
 
-    useEffect(() => {
-        if (categories.length === 0) {
-            dispatch(getCategories());
-        }
-    }, [categories.length, dispatch]);
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [difficulty, setDifficulty] = useState("ALL");
+  const [sortBy, setSortBy] = useState("newest");
 
+  useEffect(() => {
+    setSearchQuery(searchParams.get("q") || "");
+  }, [searchParams]);
 
-    useEffect(() => {
-        if (selectedCategory === "All") {
-            dispatch(getRecipes({isPublished:true}));
-        } else {
-            dispatch(getRecipes({categoryId:selectedCategory,isPublished:true}));
-        }
-    }, [selectedCategory, dispatch]);
+  useEffect(() => {
+    if (categories.length === 0) {
+      dispatch(getCategories());
+    }
+  }, [categories.length, dispatch]);
 
-console.log(selectedCategory);
-    useEffect(() => {
-        dispatch(fetchRecommendations({
-            categoryId: selectedCategory === "All" ? undefined : selectedCategory,
-            limit: 5
-        }));
-    }, [selectedCategory, dispatch]);
+  useEffect(() => {
+    if (selectedCategory === "All") {
+      dispatch(getRecipes({ isPublished: true }));
+    } else {
+      dispatch(getRecipes({ categoryId: selectedCategory, isPublished: true }));
+    }
+  }, [selectedCategory, dispatch]);
 
-    return (
-        <section>
-            <div className="recipieDetailsWrapper md:px-8 px-3 py-20">
-                {/* User Info */}
-                <div className="flex overflow-x-auto gap-x-6 no-scrollbar   [scrollbar-width:none] px-1 py-2">
-                    <button
-                        onClick={() => setSelectedCategory("All")}
-                        className={`flex-shrink-0 px-4 py-2 rounded-full font-medium text-sm transition-all duration-300 shadow-sm ${selectedCategory === "All"
-                            ? "bg-black text-white shadow-md"
-                            : "bg-gray-100 text-gray-800 hover:bg-black hover:text-white"
-                            }`}
-                    >
-                        All
-                    </button>
+  useEffect(() => {
+    dispatch(
+      fetchRecommendations({
+        categoryId: selectedCategory === "All" ? undefined : selectedCategory,
+        limit: 4,
+      })
+    );
+  }, [selectedCategory, dispatch]);
 
-                    {categories?.map((cat) => (
-                        <button
-                            key={cat._id}
-                            onClick={() => setSelectedCategory(cat._id)}
-                            className={`flex-shrink-0 px-4 py-2 rounded-full font-medium text-sm transition-all duration-300 shadow-sm ${selectedCategory === cat._id
-                                ? "bg-black text-white shadow-md"
-                                : "bg-gray-100 text-gray-800 hover:bg-black hover:text-white"
-                                }`}
-                        >
-                            {cat?.name}
-                        </button>
-                    ))}
-                </div>
+  const filteredRecipes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = (recipes || []).filter((r) => {
+      const matchesSearch =
+        !q ||
+        r?.title?.toLowerCase().includes(q) ||
+        r?.description?.toLowerCase().includes(q) ||
+        r?.tags?.some((tg) => tg.toLowerCase().includes(q));
+      const matchesDiff =
+        difficulty === "ALL" || r?.difficultyLevel === difficulty;
+      return matchesSearch && matchesDiff;
+    });
 
+    const sorted = [...list];
+    if (sortBy === "rating") {
+      sorted.sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
+    } else if (sortBy === "popular") {
+      sorted.sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
+    } else if (sortBy === "quickest") {
+      const toMin = (t) => {
+        if (!t?.value) return 9999;
+        if (t.unit === "h") return t.value * 60;
+        if (t.unit === "sec") return t.value / 60;
+        return t.value;
+      };
+      sorted.sort(
+        (a, b) =>
+          toMin(a.prepTime) + toMin(a.cookTime) - (toMin(b.prepTime) + toMin(b.cookTime))
+      );
+    } else {
+      sorted.sort(
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+      );
+    }
+    return sorted;
+  }, [recipes, searchQuery, difficulty, sortBy]);
 
-                <div className="recipes grid grid-cols-1 pt-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {loading ? (
-                        <Spinner />
-                    ) : recipes.length > 0 ? (
-                        recipes.map((recp) => (
-                            <div
-                                key={recp?._id}
-                                className="group cursor-pointer relative rounded-3xl overflow-hidden px-3.5 pt-2 pb-7"
-                                style={{
-                                    background: `linear-gradient(180deg, rgba(231, 249, 253, 0) 0%, #E7F9FD 100%)`,
-                                }}
-                            >
-                                <Link
-                                    to={`/category/${recp?.categoryId}/recipe/${recp?._id}`}
-                                    className="text-gray-600 hover:text-black transition-all duration-300"
-                                >
-                                    {/* Image */}
-                                    <div className="relative h-48 w-full overflow-hidden rounded-xl">
-                                        <img
-                                            src={recp?.dishImage?.url || "/placeholder.jpg"}
-                                            alt={`${recp?.title} Recipe`}
-                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                        />
-                                        <div className="likeBox absolute right-3 top-3 h-9 w-9 rounded-full flex items-center justify-center bg-white shadow">
-                                            <FaHeart className="text-red-500" size={18} />
-                                        </div>
-                                    </div>
+  const resetFilters = () => {
+    setSelectedCategory("All");
+    setSearchQuery("");
+    setDifficulty("ALL");
+    setSortBy("newest");
+    setSearchParams({});
+  };
 
+  return (
+    <main className="min-h-screen">
+      {/* Header Banner */}
+      <section className="bg-white dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#FF6B35]">
+              Culinary Library
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white">
+              Explore All Recipes
+            </h1>
+            <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
+              Search by dish name, ingredient tag, category, or difficulty to
+              find your next favorite meal.
+            </p>
+          </div>
 
-                                    {/* Title */}
-                                    <div className="mt-4">
-                                        <h3 className="title text-xl sm:w-[80%] w-full mb-1">{recp?.title}</h3>
-
-                                        {/* Tags */}
-                                        <div className="flex gap-1.5 flex-wrap">
-                                            {recp.tags.map((tg, idx) => (
-                                                <span
-                                                    key={idx}
-                                                    className={`px-2 py-1 rounded-full text-xs font-medium ${tagColors[idx % tagColors.length]
-                                                        }`}
-                                                >
-                                                    {tg}
-                                                </span>
-                                            ))}
-                                        </div>
-
-                                        {/* Time & Type */}
-                                        <div className="flex items-center gap-x-3.5 mt-3">
-                                            <div className="time flex items-center gap-x-1">
-                                                <FaStopwatch size={16} />
-                                                <span>
-                                                    {recp.prepTime?.value || "-"} {recp.prepTime?.unit || ""}
-                                                </span>
-                                            </div>
-                                            <div className="type flex items-center gap-x-1">
-                                                <PiForkKnifeBold size={16} className="font-bold" />
-                                                <span>
-                                                    {recp.cookTime?.value || "-"} {recp.cookTime?.unit || ""}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </Link>
-                            </div>
-                        ))
-                    ) : (
-                        <p className="text-center col-span-full text-gray-500">No recipes found.</p>
-                    )}
-                </div>
-
-
-
-                <div className="bottom my-20 ">
-                    <h1 className="title text-4xl font-semibold text-center my-4">You may like these recipes too</h1>
-                    <div className="recipesCards w-full grid lg:grid-cols-4 sm:grid-cols-2 lg:gap-14 gap-10">
-                        {recommendRecipes?.length > 0 && recommendRecipes?.map((recp) => (
-                            <RecipieCard key={recp._id} title={recp.title} prepTime={recp.prepTime} cookTime={recp.cookTime} link={`/category/${recp?.categoryId}/recipe/${recp?._id}`} imgUrl={recp?.dishImage?.url} />
-                        ))}
-                    </div>
-                </div>
-
-                <MailBox />
-
-                {/* Recommended */}
-
+          {/* Search + Sort Row */}
+          <div className="flex flex-col md:flex-row gap-3">
+            <div className="relative flex-1">
+              <FiSearch
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                size={18}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search recipes by title, description, or tag..."
+                className="w-full pl-11 pr-10 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchParams({});
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <FiX size={16} />
+                </button>
+              )}
             </div>
-        </section>
-    )
-}
 
-export default Recipes
+            <div className="flex items-center gap-2 shrink-0">
+              <FiSliders className="text-slate-400 hidden sm:block" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort recipes"
+                className="px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 cursor-pointer"
+              >
+                <option value="newest">Sort: Newest</option>
+                <option value="rating">Sort: Highest Rated</option>
+                <option value="popular">Sort: Most Liked</option>
+                <option value="quickest">Sort: Quickest</option>
+              </select>
+            </div>
+          </div>
 
+          {/* Category Chips */}
+          <div className="flex overflow-x-auto gap-2.5 no-scrollbar pb-1">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory("All")}
+              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+                selectedCategory === "All"
+                  ? "bg-[#FF6B35] text-white shadow-md shadow-[#FF6B35]/25"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              All Categories
+            </button>
+            {categories?.map((cat) => (
+              <button
+                key={cat._id}
+                type="button"
+                onClick={() => setSelectedCategory(cat._id)}
+                className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+                  selectedCategory === cat._id
+                    ? "bg-[#FF6B35] text-white shadow-md shadow-[#FF6B35]/25"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                }`}
+              >
+                {cat.icon && <span className="mr-1.5">{cat.icon}</span>}
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Difficulty + Count */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">
+                Difficulty:
+              </span>
+              {DIFFICULTIES.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setDifficulty(lvl)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    difficulty === lvl
+                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {lvl === "ALL" ? "All" : lvl}
+                </button>
+              ))}
+            </div>
+
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Showing{" "}
+              <span className="font-bold text-slate-900 dark:text-white">
+                {filteredRecipes.length}
+              </span>{" "}
+              {filteredRecipes.length === 1 ? "recipe" : "recipes"}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Recipe Grid */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {loading ? (
+            Array.from({ length: 8 }).map((_, i) => (
+              <RecipeCardSkeleton key={i} />
+            ))
+          ) : filteredRecipes.length > 0 ? (
+            filteredRecipes.map((recp) => (
+              <RecipieCard
+                key={recp._id}
+                link={`/category/${recp?.categoryId}/recipe/${recp?._id}`}
+                imgUrl={recp?.dishImage?.url}
+                title={recp?.title}
+                prepTime={recp?.prepTime}
+                cookTime={recp?.cookTime}
+                difficultyLevel={recp?.difficultyLevel}
+                tags={recp?.tags}
+                avgRating={recp?.avgRating}
+                showRating={true}
+                likesCount={recp?.likes?.length || 0}
+                isLiked={
+                  user?._id
+                    ? recp?.likes?.some((id) => id?.toString() === user._id)
+                    : false
+                }
+              />
+            ))
+          ) : (
+            <div className="col-span-full text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 space-y-4">
+              <p className="text-4xl">🍽️</p>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                No matching recipes found
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Try adjusting your search keywords, category, or difficulty filter.
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="px-5 py-2.5 rounded-full bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#E85A27] transition-colors cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Recommendations */}
+        {recommendRecipes?.length > 0 && (
+          <div className="mt-20 pt-14 border-t border-slate-200 dark:border-slate-800">
+            <div className="text-center mb-10">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#FF6B35] mb-1">
+                Picked For You
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">
+                You May Like These Too
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {recommendRecipes.slice(0, 4).map((recp) => (
+                <RecipieCard
+                  key={recp._id}
+                  title={recp.title}
+                  prepTime={recp.prepTime}
+                  cookTime={recp.cookTime}
+                  difficultyLevel={recp.difficultyLevel}
+                  avgRating={recp.avgRating}
+                  showRating={true}
+                  link={`/category/${recp?.categoryId}/recipe/${recp?._id}`}
+                  imgUrl={recp?.dishImage?.url}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <MailBox />
+    </main>
+  );
+};
+
+export default Recipes;

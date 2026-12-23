@@ -1,28 +1,22 @@
 const multer = require("multer");
-const path  = require("path");
 
-
-// storage engine
-const storage = multer.memoryStorage({
-  destination: function (req, file, cb) {
-    // file ko public/uploads folder me save karna
-    cb(null, path.join(__dirname, "../../public/uploads"));
-  },
-  filename: function (req, file, cb) {
-    // unique filename => Date.now + original extension
-    const ext = path.extname(file.originalname); // e.g. .jpg, .png
-    cb(null, Date.now() + "-" + file.fieldname + ext);
-  }
-});
+// Store files in memory buffer before streaming to Cloudinary
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   if (file.mimetype.startsWith("image/") || file.mimetype.startsWith("video/")) {
     cb(null, true);
   } else {
-    cb(new Error("Only image/video allowed"), false);
+    cb(new Error("Only image/video files are allowed"), false);
   }
 };
 
-const upload = multer({storage, fileFilter });
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 25 * 1024 * 1024, // 25 MB max per upload
+  },
+});
 
 module.exports = upload;

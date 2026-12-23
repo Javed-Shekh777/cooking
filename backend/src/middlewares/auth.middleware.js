@@ -37,8 +37,7 @@ const authenticated = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
-        throw new Error(error);
-        // return errorResponse(res, error.message || "Authentication failed.", 401);
+        return next(error);
     }
 };
 

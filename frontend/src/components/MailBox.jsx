@@ -1,31 +1,73 @@
-import React from 'react'
+import React, { useState } from "react";
+import toast from "react-hot-toast";
+import { FiMail, FiCheckCircle, FiArrowRight } from "react-icons/fi";
 
 const MailBox = () => {
-    return (
-        <div className="bg-[#E7F9FD] relative rounded-4xl py-20 sm:mx-10 sm:px-5 px-2 flex items-center flex-col sm:gap-y-5 gap-y-10 no-print ">
-            <h1 className='title text-4xl font-semibold text-center  relative z-20 '>Deliciousness to your inbox</h1>
-            <p className='text-center sm:w-[50%] self-center  relative z-20'>Lorem ipsum dolor sit amet, consectetuipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqut enim ad minim </p>
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
 
-            <div className="form mt-4 relative z-20 sm:w-auto w-full shadow-2xl bg-white rounded-3xl
-                         p-2.5">
-                <div className="formWrapper flex items-center sm:flex-row flex-col sm:gap-y-0 gap-y-4
-                        ">
-                    <input type="text" placeholder='Your email address...' className='sm:mx-5 mx-10
-                             p-2 outline-0 border-0 sm:w-auto w-full  ' />
-                    <button className='text-white cursor-pointer bg-black px-10 py-3 rounded-2xl shadow'>Subscribe</button>
-                </div>
-            </div>
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    setSubscribed(true);
+    setEmail("");
+    toast.success("Welcome aboard! You're subscribed to weekly recipes.");
+  };
 
-            <div className="images ">
-                <img src="/contact/kisspng-salad-salad-fresh.jpg" alt="" className="image1 absolute bottom-0
-                             left-0 mix-blend-multiply rounded-4xl" />
-                <img src="/contact/rucola-png.jpg" alt="" className="image1 absolute bottom-16
-                             right-64 mix-blend-multiply" />
-                <img src="/contact/Photo-plate.png" alt="" className="image1 absolute bottom-0
-                             right-0 mix-blend-multiply rounded-4xl" />
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 no-print">
+      <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] text-white px-6 py-14 sm:px-12 sm:py-16 shadow-2xl">
+        {/* Decorative radial glow */}
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#FF6B35]/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-400/20 blur-3xl" />
+
+        <div className="relative z-10 max-w-2xl mx-auto text-center space-y-5">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold uppercase tracking-wider text-amber-300">
+            <FiMail size={14} /> Weekly Culinary Digest
+          </span>
+
+          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+            Deliciousness delivered to your inbox
+          </h2>
+
+          <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+            Get hand-picked seasonal recipes, chef tips, nutrition guides, and
+            fresh cooking inspiration from our community every Friday.
+          </p>
+
+          {subscribed ? (
+            <div className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-semibold">
+              <FiCheckCircle size={20} />
+              Thanks for subscribing! Check your inbox soon.
             </div>
+          ) : (
+            <form
+              onSubmit={handleSubscribe}
+              className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-lg mx-auto bg-white/10 backdrop-blur-md p-2 rounded-2xl border border-white/15"
+            >
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email address..."
+                className="flex-1 bg-transparent px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#FF6B35] hover:bg-[#E85A27] text-white text-sm font-semibold shadow-lg shadow-[#FF6B35]/30 transition-all cursor-pointer shrink-0"
+              >
+                Subscribe <FiArrowRight size={16} />
+              </button>
+            </form>
+          )}
         </div>
-    )
-}
+      </div>
+    </section>
+  );
+};
 
-export default MailBox
+export default MailBox;

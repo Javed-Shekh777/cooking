@@ -42,7 +42,7 @@ export const getAllRequests = createAsyncThunk("analytics/getAllRequests", async
         return { data: res.data.data, message: res.data.message };
 
     } catch (error) {
-        const backendMessage = error?.response?.data?.message || err.message || "Failed to load";
+        const backendMessage = error?.response?.data?.message || error?.message || "Failed to load";
         return rejectWithValue({ message: backendMessage, data: error?.response?.data });
     }
 })

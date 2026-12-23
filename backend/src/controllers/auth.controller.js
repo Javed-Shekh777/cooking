@@ -114,11 +114,19 @@ exports.localRegister = async (req, res, next) => {
         await session.commitTransaction();
         session.endSession();
 
+        const safeUser = createdUser.toObject();
+        delete safeUser.password;
+        delete safeUser.verificationCode;
+        delete safeUser.verificationExpiry;
+        delete safeUser.webToken;
+        delete safeUser.refreshToken;
+        delete safeUser.accessToken;
+
         return successResponse(res,
             isChef
                 ? "Chef registered. Email verification sent & approval pending."
                 : "User registered. Please verify your email.",
-            createdUser
+            safeUser
         );
     } catch (error) {
         await session.abortTransaction();
@@ -135,9 +143,12 @@ exports.verifyMail = async (req, res, next) => {
     try {
         const { email, token, otp } = req.body;
         if (!email) {
-            return errorResponse(res, "Email  missing.", 400);
+            return errorResponse(res, "Email missing.", 400);
         }
-        const user = await User.findOne({ email }).session(session);
+        if (!token && !otp) {
+            return errorResponse(res, "Verification token or OTP is required.", 400);
+        }
+        const user = await User.findOne({ email: email.toLowerCase().trim() }).session(session);
 
         if (!user) return errorResponse(res, "User not found.", 404);
 
@@ -302,9 +313,9 @@ exports.localLogin = async (req, res, next) => {
         user.refreshToken = undefined;
 
         const cookieOptions = {
-            httpOnly: true,
-            secure: NODE_ENV === "production",
-            sameSite: "none"
+            // httpOnly: true,
+            // secure: NODE_ENV === "production",
+            // sameSite: "none"
         };
 
         // ✅ ONLY refresh token cookie
@@ -351,9 +362,9 @@ exports.refreshToken = async (req, res, next) => {
         await user.save({ validateBeforeSave: false });
 
         const cookieOptions = {
-            httpOnly: true,
-            secure: NODE_ENV === "production",
-                       sameSite: "none"
+            // httpOnly: true,
+            // secure: NODE_ENV === "production",
+                    //    sameSite: "none"
         };
 
         // ✅ ONLY refresh token cookie

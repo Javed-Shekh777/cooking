@@ -1,226 +1,252 @@
-import React from 'react'
-import RecipieCard from '../components/RecipieCard'
-import MailBox from '../components/MailBox'
-import { useState } from 'react';
-import toast from "react-hot-toast"
-import { useDispatch, useSelector } from 'react-redux';
-import { contactUs } from '../features/authSlice';
-import { fetchRecommendations } from '../features/recipeSlice';
+import React, { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { useDispatch, useSelector } from "react-redux";
+import { FiMail, FiMapPin, FiClock, FiSend } from "react-icons/fi";
+import RecipieCard from "../components/RecipieCard";
+import MailBox from "../components/MailBox";
+import { contactUs } from "../features/authSlice";
+import { fetchRecommendations } from "../features/recipeSlice";
 
-import { useEffect } from 'react';
+const enqTypes = ["General", "Support", "Feedback", "Chef Verification", "Other"];
 
 const Contact = () => {
+  const dispatch = useDispatch();
+  const { recommendRecipes = [] } = useSelector((state) => state.recipe);
+  const { loading } = useSelector((state) => state.auth);
 
-    const recipes = [
-        {
-            id: 1,
-            imgUrl: "/reciepies/resp1.jpg",
-            isLiked: true,
-            title: "Big and Juicy Wagyu Beef Cheeseburger",
-            type: "Breakfast",
-            time: "30 Minutes"
-        },
-        {
-            id: 2,
-            imgUrl: "/reciepies/resp2.jpg",
-            isLiked: false,
-            title: "Fresh Lime Roasted Salmon with Ginger Sauce",
-            type: "Fish",
-            time: "30 Minutes"
-        },
-        {
-            id: 3,
-            imgUrl: "/reciepies/resp3.jpg",
-            isLiked: false,
-            title: "Strawberry Oatmeal Pancake with Honey Syrup",
-            type: "Breakfast",
-            time: "30 Minutes"
-        },
-        {
-            id: 4,
-            imgUrl: "/reciepies/resp4.jpg",
-            isLiked: true,
-            title: "Fresh and Healthy Mixed Mayonnaise Salad",
-            type: "Healthy",
-            time: "30 Minutes"
-        },
+  const [contactForm, setContactForm] = useState({
+    username: "",
+    email: "",
+    subject: "",
+    enquiryType: "",
+    message: "",
+  });
+  const [errors, setErrors] = useState({});
 
-    ]
+  useEffect(() => {
+    dispatch(fetchRecommendations({ limit: 4 }));
+  }, [dispatch]);
 
-    const dispatch = useDispatch();
-    // const { loading } = useSelector((state) => state.auth);
-    const { error, recommendRecipes, loading } = useSelector((state) => state.recipe);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setContactForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const nextErrors = {};
+    if (!contactForm.username.trim()) nextErrors.username = "Name is required.";
+    if (!contactForm.email.trim()) {
+      nextErrors.email = "Email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactForm.email)) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+    if (!contactForm.subject.trim()) nextErrors.subject = "Subject is required.";
+    if (!contactForm.enquiryType) nextErrors.enquiryType = "Select an enquiry type.";
+    if (!contactForm.message.trim()) nextErrors.message = "Message is required.";
 
-    const enqType = ["General", "Support", "Feedback", "Other"];
-    console.log(recommendRecipes, error);
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
 
-
-
-    const [contactForm, setContactForm] = useState({
+    try {
+      const result = await dispatch(contactUs(contactForm)).unwrap();
+      toast.success(result?.message || "Message sent successfully!");
+      setContactForm({
         username: "",
         email: "",
         subject: "",
         enquiryType: "",
-        message: ""
-    });
-    const [contactErros, setContactErrors] = useState({ key: "", value: "" });
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setContactForm({ ...contactForm, [name]: value });
+        message: "",
+      });
+    } catch (err) {
+      toast.error(err?.message || "Please sign in to send a message.");
     }
+  };
 
-    useEffect(() => {
-        dispatch(fetchRecommendations({
-            recipeId: null,
-            categoryId: null,
-            limit: 8,
-        }));
+  return (
+    <main className="min-h-screen">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#FF6B35]">
+            Get in Touch
+          </p>
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white">
+            Contact Cookify
+          </h1>
+          <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
+            Have a question about a recipe, chef verification, or feedback on the
+            platform? Send us a note and our team will respond promptly.
+          </p>
+        </div>
 
-    }, []);
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* Left info card */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="rounded-3xl bg-gradient-to-br from-[#FFF1EB] to-[#E7F9FD] dark:from-slate-900 dark:to-slate-800 border border-slate-200/70 dark:border-slate-700 p-6 overflow-hidden">
+              <img
+                src="/profile/Layer.jpg"
+                alt="Contact illustration"
+                className="w-full h-64 object-cover rounded-2xl mix-blend-multiply dark:mix-blend-normal"
+              />
+            </div>
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!contactForm.username) {
-            return setContactErrors({ key: "username", value: "Username is required." });
-        }
-        if (!contactForm.email) {
-            return setContactErrors({ key: "email", value: "Email is required." });
-        }
-        if (!contactForm.enquiryType) {
-            return setContactErrors({ key: "enquiryType", value: "Enquiry Type is required." });
-        }
-        if (!contactForm.subject) {
-            return setContactErrors({ key: "subject", value: "Subject is required." });
-        }
-        if (!contactForm.message) {
-            return setContactErrors({ key: "message", value: "Message is required." });
-        }
-        setContactErrors({ key: "", value: "" });
-        console.log(contactForm);
-
-
-        try {
-            const result = await dispatch(contactUs(contactForm)).unwrap();
-            toast.success(result?.message || "Contact saved successfully!");
-        } catch (err) {
-            console.log("Errr catch:", err);
-            toast.error(err.message || "Contact failed");
-        }
-
-    }
-
-
-
-    return (
-        <>
-            <section className="max-w-screen">
-                <div className="contactWrapper md:px-8 px-4 mt-10">
-                    <h1 className="title text-center text-4xl font-semibold">Contact us</h1>
-                    <div className="contact flex gap-x-5
-                     mt-20 sm:flex-row flex-col sm:gap-y-0 gap-y-20">
-                        <div className="left flex-[1]"
-                        >
-                            <div className="sm:mx-10 mx-4"
-                                style={{
-                                    background: `linear-gradient(180deg, rgba(231, 249, 253, 0) 0%, #E7F9FD 100%)`
-                                }}
-                            >
-                                <img src="/profile/Layer.jpg" alt="" className='mix-blend-multiply' />
-
-                            </div>
-
-                        </div>
-                        <div className="right flex-[1.8]">
-                            <form className="contactForm" onSubmit={handleSubmit}>
-                                <div className="group grid sm:grid-cols-2 gap-y-10 gap-x-4">
-                                    <div className="inputGroup flex flex-col">
-                                        <label htmlFor="username" className='uppercase mb-2'>NAME</label>
-                                        <input type="text" value={contactForm.username} id='username' name='username' onChange={handleChange} placeholder='Enter your name...' className='py-3 px-3 rounded-2xl border-1 border-[rgba(0,0,0,0.1)] ' />
-                                        {contactErros.key === "username" && <p className='text-red-500 text-sm'>{contactErros.value}</p>}
-
-                                    </div>
-                                    <div className="inputGroup flex flex-col">
-                                        <label htmlFor="email" className='mb-2'>EMAIL ADDEESS</label>
-                                        <input type="text" value={contactForm.email} id='email' name='email' onChange={handleChange} placeholder='Enter your address...' className='py-3 px-3 rounded-2xl border-1 border-[rgba(0,0,0,0.1)] ' />
-                                        {contactErros.key === "email" && <p className='text-red-500 text-sm'>{contactErros.value}</p>}
-
-                                    </div>
-
-                                    <div className="inputGroup flex flex-col">
-                                        <label htmlFor="subject" className='mb-2'>SUBJECT</label>
-                                        <input type="text" value={contactForm.subject} id='subject' name='subject' onChange={handleChange} placeholder='Enter your subject...' className='py-3 px-3 rounded-2xl border-1 border-[rgba(0,0,0,0.1)] ' />
-                                        {contactErros.key === "subject" && <p className='text-red-500 text-sm'>{contactErros.value}</p>}
-
-                                    </div>
-
-                                    <div className="inputGroup flex flex-col">
-                                        <label htmlFor="enquiryType" className='mb-2'>ENQUIRY TYPE</label>
-                                        <select
-                                            id='enquiryType'
-                                            name='enquiryType'
-                                            value={contactForm.enquiryType} onChange={handleChange}
-                                            className="border border-[rgba(0,0,0,0.1)]  p-2 rounded w-full mt-1 px-3 py-2.5"
-                                        >
-                                            <option value="">--Select--</option>
-                                            {enqType && enqType?.map((eq, i) => (
-                                                <option key={i} value={eq}>{eq}</option>
-                                            ))}
-
-                                        </select>
-                                        {contactErros.key === "enquiryType" && <p className='text-red-500 text-sm'>{contactErros.value}</p>}
-
-                                    </div>
-
-                                </div>
-                                <div className="inputGroup flex flex-col mt-5">
-                                    <label htmlFor="enquiryType" className='mb-2'>MESSAGE</label>
-                                    <textarea
-                                        id='message' name='message'
-                                        onChange={handleChange}
-                                        value={contactForm.message}
-                                        style={{
-                                        }}
-                                        rows={5} placeholder='Enter your messages...' className='py-5 px-3 rounded-2xl resize-none border-1 border-[rgba(0,0,0,0.1)] ' ></textarea>
-                                </div>
-                                {contactErros.key === "message" && <p className='text-red-500 text-sm'>{contactErros.value}</p>}
-
-
-                                <button type='submit' className='px-10 py-2.5 text-white bg-black rounded-xl mt-8 cursor-pointer'>Submit</button>
-
-                            </form>
-                        </div>
-                    </div>
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-6 space-y-5 shadow-sm">
+              {[
+                { icon: FiMail, label: "Email", value: "support@cookify.app" },
+                { icon: FiMapPin, label: "Location", value: "Computer Science Dept., India" },
+                { icon: FiClock, label: "Response Time", value: "Within 24 hours" },
+              ].map((info) => (
+                <div key={info.label} className="flex items-center gap-4">
+                  <div className="h-11 w-11 rounded-2xl bg-[#FF6B35]/10 text-[#FF6B35] flex items-center justify-center shrink-0">
+                    <info.icon size={18} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      {info.label}
+                    </p>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      {info.value}
+                    </p>
+                  </div>
                 </div>
-            </section>
+              ))}
+            </div>
+          </div>
 
-            <section className="max-w-screen">
-                <div className="chefWrapper  md:px-8 sm:px-4  mb-14 mt-20
-                 ">
-                    <MailBox />
-
-                    
-
-
-                    <div className="bottom my-20 no-print">
-                        <h1 className="title text-4xl font-semibold text-center my-4">You may like these recipes too</h1>
-                        <div className="recipesCards w-full grid lg:grid-cols-4 sm:grid-cols-2 lg:gap-14 gap-10">
-                            {recommendRecipes?.length > 0 && recommendRecipes?.map((recp) => (
-                                <RecipieCard key={recp._id} title={recp.title} prepTime={recp.prepTime} cookTime={recp.cookTime} link={`/category/${recp?.categoryId}/recipe/${recp?._id}`}  imgUrl={recp?.dishImage?.url} />
-
-                                
-                            ))}
-                        </div>
-                    </div>
-
+          {/* Right Form */}
+          <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-6 sm:p-10 shadow-sm">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid sm:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <label htmlFor="username" className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    value={contactForm.username}
+                    onChange={handleChange}
+                    placeholder="Enter your name"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                  />
+                  {errors.username && <p className="text-xs text-rose-500">{errors.username}</p>}
                 </div>
-            </section>
 
+                <div className="space-y-1.5">
+                  <label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={contactForm.email}
+                    onChange={handleChange}
+                    placeholder="you@example.com"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                  />
+                  {errors.email && <p className="text-xs text-rose-500">{errors.email}</p>}
+                </div>
 
-        </>
+                <div className="space-y-1.5">
+                  <label htmlFor="subject" className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    value={contactForm.subject}
+                    onChange={handleChange}
+                    placeholder="What is this about?"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                  />
+                  {errors.subject && <p className="text-xs text-rose-500">{errors.subject}</p>}
+                </div>
 
-    )
-}
+                <div className="space-y-1.5">
+                  <label htmlFor="enquiryType" className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Enquiry Type
+                  </label>
+                  <select
+                    id="enquiryType"
+                    name="enquiryType"
+                    value={contactForm.enquiryType}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 rounded-2xl bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                  >
+                    <option value="">Select type...</option>
+                    {enqTypes.map((eq) => (
+                      <option key={eq} value={eq}>
+                        {eq}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.enquiryType && <p className="text-xs text-rose-500">{errors.enquiryType}</p>}
+                </div>
+              </div>
 
-export default Contact
+              <div className="space-y-1.5">
+                <label htmlFor="message" className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Message
+                </label>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows={5}
+                  value={contactForm.message}
+                  onChange={handleChange}
+                  placeholder="Write your message here..."
+                  className="w-full px-4 py-3 rounded-2xl resize-none bg-[#FFFBF7] dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35]/30 focus:border-[#FF6B35]"
+                />
+                {errors.message && <p className="text-xs text-rose-500">{errors.message}</p>}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#FF6B35] hover:bg-[#E85A27] disabled:opacity-60 text-white text-sm font-semibold shadow-lg shadow-[#FF6B35]/25 transition-all cursor-pointer"
+              >
+                <FiSend size={16} />
+                {loading ? "Sending..." : "Send Message"}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {recommendRecipes.length > 0 && (
+          <div className="mt-20 pt-14 border-t border-slate-200 dark:border-slate-800">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-center text-slate-900 dark:text-white mb-10">
+              You May Like These Recipes Too
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {recommendRecipes.slice(0, 4).map((recp) => (
+                <RecipieCard
+                  key={recp._id}
+                  title={recp.title}
+                  prepTime={recp.prepTime}
+                  cookTime={recp.cookTime}
+                  difficultyLevel={recp.difficultyLevel}
+                  avgRating={recp.avgRating}
+                  showRating={true}
+                  link={`/category/${recp?.categoryId}/recipe/${recp?._id}`}
+                  imgUrl={recp?.dishImage?.url}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <MailBox />
+    </main>
+  );
+};
+
+export default Contact;

@@ -1,61 +1,36 @@
-import React, { useEffect, useState } from 'react'
-import Sidemenu from './Sidemenu'
-import { Outlet } from 'react-router-dom'
-import Spinner from '../../../components/Spinner';
-
-
-
-// AdminLayout.jsx
+import React, { useState } from "react";
+import { Outlet } from "react-router-dom";
+import { FiMenu } from "react-icons/fi";
+import Sidemenu from "./Sidemenu";
 
 const ChefLayout = () => {
-    const [isOpen, setIsOpen] = useState(false);
-    const [loading, setLoading] = useState(true);
-    useEffect(() => {
-        setTimeout(() => { setLoading(false) }, 1000);
-    })
+  const [isOpen, setIsOpen] = useState(false);
 
-    return (
-        <div className="flex min-h-screen bg-gray-100">
-            {/* Sidebar */}
-            <Sidemenu isOpen={isOpen} setIsOpen={setIsOpen} />
+  return (
+    <div className="flex min-h-screen bg-[#FFFBF7] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <Sidemenu isOpen={isOpen} setIsOpen={setIsOpen} />
 
-            {/* Main Content */}
-            <div className="flex-1 h-screen flex flex-col">
-                {/* Topbar */}
-                <div className="bg-white shadow px-4 py-3 flex items-center justify-between md:hidden">
-                    <button
-                        onClick={() => setIsOpen(!isOpen)}
-                        className="text-gray-700 focus:outline-none"
-                    >
-                        {/* Hamburger Icon */}
-                        <svg
-                            className="w-6 h-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 6h16M4 12h16M4 18h16"
-                            />
-                        </svg>
-                    </button>
-                    <h1 className="text-lg font-bold">Chef Panel</h1>
-                </div>
+      <div className="flex-1 flex flex-col min-w-0 h-screen">
+        {/* Mobile Topbar */}
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            aria-label="Open chef navigation"
+            className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <FiMenu size={22} />
+          </button>
+          <span className="font-display font-bold text-lg">Chef Studio</span>
+          <span className="w-9" />
+        </header>
 
-                <div className="flex-1 h-screen overflow-y-auto p-4">
-                    <Outlet />
-                </div>
-                {/* <div className="relative lg:ml-64 sm:ml-52 ml-0 sm:p-5 p-3 w-full">
-                // {/* {loading ? <Spinner /> : <Outlet />} 
-                <Outlet />
-            </div> */}
-            </div>
-        </div>
-    );
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
 };
 
 export default ChefLayout;
-
