@@ -22,14 +22,15 @@ const path = require("path");
 app.use(helmet());
 
 
-if (process.env.NODE_ENV === "development") {
+const isProd = (process.env.NODE_ENV || "").trim() === "production";
+if (!isProd) {
   app.use(cors({
-    origin: [/http:\/\/localhost:\d+/, /http:\/\/127\.0\.0\.1:\d+/],
+    origin: true, // Reflect request origin in local dev (localhost / 127.0.0.1 / LAN IP)
     credentials: true,
   }));
 } else {
   app.use(cors({
-    origin: allowedOrigins,
+    origin: allowedOrigins.filter(Boolean),
     credentials: true,
   }));
 }

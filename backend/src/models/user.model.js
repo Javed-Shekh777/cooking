@@ -49,19 +49,11 @@ const ChefProfileSchema = new mongoose.Schema(
     { _id: false }
 );
 
-// Example embedding in User schema
-const UserSchema = new mongoose.Schema({
-    // ...
-    role: { type: String, enum: ["user", "chef", "admin"], default: "user" },
-    chefProfile: { type: ChefProfileSchema, default: () => ({}) }
-});
-
-
 const userSchema = new mongoose.Schema({
     role: {
         type: String,
         enum: ROLES,
-        default: 'user',
+        default: "USER",
         required: [true, "Role is required."]
     },
     email: {

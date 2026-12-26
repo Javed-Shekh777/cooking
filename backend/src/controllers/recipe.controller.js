@@ -495,8 +495,8 @@ exports.deleteRecipe = async (req, res, next) => {
     session.endSession();
 
     return successResponse(res, "Recipe soft deleted successfully", {
-      reqId: request?._id,
-      status: request.status
+      reqId: request?._id || null,
+      status: request?.status || "APPROVED"
     });
 
   } catch (error) {
@@ -629,7 +629,10 @@ exports.getRecommendedRecipes = async (req, res, next) => {
     console.log("Received recipeId:", recipeId);
     console.log("Received categoryId:", categoryId);
 
-    let query = { isPublished }; // Only published recipes
+    let query = {
+      isDeleted: false,
+      isPublished: isPublished === true || isPublished === "true",
+    };
     // Category filter
     if (categoryId && categoryId !== "All" && categoryId !== "null") {
       if (mongoose.isValidObjectId(categoryId)) {

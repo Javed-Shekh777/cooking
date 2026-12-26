@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "nodemon index.js",
     "start": "node index.js",
-     "seed": "node src/seed/seed.js",
+    "seed": "node src/seed/seed.js",
+    "seed:demo": "node src/seed/demoSeeder.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

@@ -14,7 +14,7 @@ const SchemaName = {
 
 const ROLES = ["SUPERADMIN", "ADMIN", "CHEF", "MODERATOR", "USER"];
 const FRONTEND_URL = process.env.FRONTEND;
-const NODE_ENV = process.env.NODE_ENV;
+const NODE_ENV = (process.env.NODE_ENV || "development").trim();
 
 const cloudinaryFolderNames = {
     profile: `${process.env.CLOUDINARY_FOLDER_NAME}/profiles`,
@@ -31,15 +31,16 @@ const cloudinaryConfig = {
 // DB_URL=mongodb+srv://mdjavedshekh1210:javed1210@cluster1.jt6wkhm.mongodb.net/cooking?retryWrites=true&w=majority&appName=AtlasApp
 
 const SALT = parseInt(process.env.SALT);
-const dbUrl = process.env.DB_URL || "";
-const dbName = process.env.DATABASE || "";
+const dbUrl = (process.env.DB_URL || "").trim().replace(/\/+$/, "");
+const dbName = (process.env.DATABASE || "cooking").trim();
 
-const MONGODB_URL =
-    dbUrl.length <= 30
-        ? `${dbUrl}/${dbName}`
-        : `${dbUrl}/${dbName}?retryWrites=true&w=majority&appName=AtlasApp`;
+const MONGODB_URL = dbUrl.includes("?")
+    ? dbUrl
+    : dbUrl.startsWith("mongodb+srv://")
+    ? `${dbUrl}/${dbName}?retryWrites=true&w=majority&appName=AtlasApp`
+    : `${dbUrl}/${dbName}`;
 
-const PORT = process.env.PORT;
+const PORT = (process.env.PORT || "8080").trim();
 
 const allowedOrigins = [
     process.env.FRONTEND,

@@ -22,16 +22,19 @@ exports.allotDisAllotChef = async (req, res, next) => {
         const { approve } = req.body; // true / false
 
         if (approve === undefined) {
+            await session.abortTransaction();
             return errorResponse(res, "approve flag is required", 400);
         }
 
         const user = await User.findById(userId).session(session);
         if (!user) {
+            await session.abortTransaction();
             return errorResponse(res, "User not found", 404);
         }
 
         // already same state
         if (user.isChefApproved === approve) {
+            await session.abortTransaction();
             return errorResponse(
                 res,
                 approve
@@ -51,40 +54,33 @@ exports.allotDisAllotChef = async (req, res, next) => {
         let request;
         let status;
 
-        // send email (async, no rollback)
+        // send email (non-blocking if SMTP fails)
         if (approve) {
             request = await Request.findOneAndUpdate({ itemId: user?._id, status: "PENDING" }, { $set: { status: "APPROVED", approvedBy: req.user._id } }).session(session);
             status="APPROVED";
-            await allotChefMail({ username: user.username, email: user.email, dashboardUrl: `${FRONTEND_URL}/chef` });
+            try { await allotChefMail({ username: user.username, email: user.email, dashboardUrl: `${FRONTEND_URL}/chef` }); } catch (mailErr) { console.error("Chef approval mail warning:", mailErr.message); }
         } else {
             request = await Request.findOneAndUpdate({ itemId: user?._id, status: "PENDING" }, { $set: { status: "REJECTED", approvedBy: req.user._id } }).session(session);
             status="REJECTED";
-
-            await disAllotChefMail({ username: user.username, email: user.email });
+            try { await disAllotChefMail({ username: user.username, email: user.email }); } catch (mailErr) { console.error("Chef revoke mail warning:", mailErr.message); }
         }
 
         await session.commitTransaction();
-        session.endSession();
         return successResponse(
             res,
             approve ? "Chef approved successfully" : "Chef access removed",
             {
                 isChefApproved: user.isChefApproved,
                 role: user.role,
-                reqId: request?._id,
+                reqId: request?._id || null,
                 status: status
             }
         );
     } catch (error) {
         await session.abortTransaction();
-        session.endSession();
         next(error);
-
-        // return errorResponse(
-        //     res,
-        //     error.message || "Chef approval failed",
-        //     500
-        // );
+    } finally {
+        session.endSession();
     }
 };
 
